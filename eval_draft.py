@@ -35,7 +35,7 @@ def draft_cells(results_path: str) -> List[ModeEvalResult]:
                 continue
             if r.status in ("guard_blocked", "no_sources", "crashed", "judge_error"):
                 continue
-            dtxt = r.draft_text.strip()
+            dtxt = str(r.draft_text).strip()
             if not dtxt or dtxt.startswith((NO_SOURCES_PREFIX, GUARD_BLOCK_PREFIX, NO_VERIFIED_PREFIX)):
                 continue          # C без надёжных источников или блокировка: черновика как такового нет
             out.append(r)

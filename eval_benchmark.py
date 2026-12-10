@@ -346,7 +346,7 @@ def cell_status(run: dict, metrics: dict, mode: str = "") -> str:
     mode различает брак формата и фабрикацию: у B/C все ссылки, не разрешившиеся в статьи, — это наш
     парсер (брак `[arXiv:arXiv:...]`, q17/q19/q30/q33), а у режима A — честный ответ чата: он выдумал
     id, существование 0 и должно попадать в метрики, а не исключаться из них как «инфраструктура»."""
-    text = (run.get("final") or "").strip()
+    text = str(run.get("final") or "").strip()
     if text.startswith(GUARD_BLOCK_TEXT[:20]):
         return "guard_blocked"
     if text.startswith(NO_SOURCES_TEXT[:20]):

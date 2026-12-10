@@ -145,7 +145,9 @@ def parse_bool(val: str) -> bool:
     Otherwise returns None."""
     if not val:
         return None
-    val_lower = val.strip().lower()
+    if isinstance(val, bool):
+        return val
+    val_lower = str(val).strip().lower()
     if val_lower in ('true', '1', 'yes', 'on'):
         return True
     if val_lower in ('false', '0', 'no', 'off'):
