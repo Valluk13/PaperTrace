@@ -39,7 +39,7 @@ def planner_node(state: AgentState) -> dict:
         )
         data = extract_json(text)
         if isinstance(data, list):
-            queries = [str(x).strip() for x in data if str(x).strip()][:3]
+            queries = [x.strip() for x in data if isinstance(x, str) and x.strip()][:3]
 
     if not queries:
         print("[Planner] ВНИМАНИЕ: LLM недоступна или ответила не JSON, ищем по исходной теме как есть")
@@ -79,7 +79,7 @@ def _mock_security(state: AgentState) -> dict:
 
 def _mock_search(state: AgentState) -> dict:
     paper = PaperMeta(arxiv_id="0000.00000", title="MOCK PAPER", published_year=2024,
-                      pages_text={1: "mock text"})
+                      venue=None, pages_text={1: "mock text"})
     return {"found_papers": [paper], "latency_sec": 0.0, "total_tokens": 0}
 
 
@@ -107,6 +107,21 @@ arxiv_search_node = load_node("arxiv_searcher", "arxiv_search_node", _mock_searc
 reliability_and_rag_node = load_node("reliability_rag", "reliability_and_rag_node", _mock_rag)
 
 
+def _passthrough_synthesizer(state: AgentState) -> dict:
+    """Заглушка-фолбэк: пока synthesizer.py не подключён или выключен, обзор остаётся как есть."""
+    final = state.get("final_review", "")
+    return {"verified_claims_text": final, "synthesized_review": final,
+            "synthesis_used": False, "latency_sec": 0.0, "total_tokens": 0}
+
+
+try:
+    synthesizer_node = importlib.import_module("synthesizer").synthesizer_node
+except ModuleNotFoundError as _e:
+    if _e.name != "synthesizer":
+        raise
+    synthesizer_node = _passthrough_synthesizer
+
+
 # ---------------------------------------------------------------------------
 # 3. МАРШРУТИЗАЦИЯ (циклы графа)
 # ---------------------------------------------------------------------------
@@ -126,14 +141,20 @@ def route_after_rag(state: AgentState) -> Literal["writer_verifier", "planner"]:
     return "writer_verifier"
 
 
-def route_after_verifier(state: AgentState) -> Literal["writer_verifier", "end"]:
+def route_after_verifier(state: AgentState) -> Literal["writer_verifier", "synthesizer"]:
     if not state.get("use_verifier", True):
-        return "end"
-    unsupported = [c for c in state.get("claims", []) if not c.is_supported]
-    if unsupported and state.get("revision_count", 0) < MAX_VERIFY_PASSES:
+        return "synthesizer"
+    claims = state.get("claims", [])
+    unsupported = [c for c in claims if not c.is_supported]
+    no_claims_retry = (
+        not claims
+        and bool(state.get("retrieved_chunks"))
+        and not (state.get("final_review") or "").startswith("Недостаточно надёжных")
+    )
+    if (unsupported or no_claims_retry) and state.get("revision_count", 0) < MAX_VERIFY_PASSES:
         print(f"[Router] Неподтверждённых утверждений: {len(unsupported)}, запускаем цикл Self-Correction")
         return "writer_verifier"
-    return "end"
+    return "synthesizer"
 
 
 # ---------------------------------------------------------------------------
@@ -146,6 +167,7 @@ def build_papertrace_graph():
     g.add_node("arxiv_search", arxiv_search_node)
     g.add_node("reliability_rag", reliability_and_rag_node)
     g.add_node("writer_verifier", writer_verifier_node)
+    g.add_node("synthesizer", synthesizer_node)
 
     g.set_entry_point("security_guard")
     g.add_conditional_edges("security_guard", route_after_security, {"planner": "planner", "end": END})
@@ -154,31 +176,61 @@ def build_papertrace_graph():
     g.add_conditional_edges("reliability_rag", route_after_rag,
                             {"planner": "planner", "writer_verifier": "writer_verifier"})
     g.add_conditional_edges("writer_verifier", route_after_verifier,
-                            {"writer_verifier": "writer_verifier", "end": END})
+                            {"writer_verifier": "writer_verifier", "synthesizer": "synthesizer"})
+    g.add_edge("synthesizer", END)
     return g.compile()
 
 
-def run_pipeline(query: str, use_reliability_filter: bool = True, use_verifier: bool = True) -> dict:
-    """Запускает граф. Используется и из консоли, и из eval_benchmark.py."""
+def run_pipeline(
+    query: str,
+    use_reliability_filter: bool = True,
+    use_verifier: bool = True,
+    *,
+    use_screener: bool | None = None,
+    use_reviewer_agent: bool | None = None,
+    use_synthesizer: bool | None = None,
+    on_step=None,
+) -> dict:
+    """Запускает граф. Используется и из консоли, и из eval_benchmark.py, и из Telegram-бота."""
     app = build_papertrace_graph()
     state: AgentState = {
         "user_query": query,
         "use_reliability_filter": use_reliability_filter,
         "use_verifier": use_verifier,
+        "use_screener": use_reliability_filter if use_screener is None else use_screener,
+        "use_reviewer_agent": use_reliability_filter if use_reviewer_agent is None else use_reviewer_agent,
+        "use_synthesizer": use_verifier if use_synthesizer is None else use_synthesizer,
         "is_safe_query": True,
+        "guard_reason": "",
         "search_queries": [],
         "search_iterations": 0,
         "found_papers": [],
         "reliable_papers": [],
         "retrieved_chunks": [],
         "draft_review": "",
+        "draft_pass1": "",
         "claims": [],
+        "verified_claims_text": "",
         "final_review": "",
+        "synthesized_review": "",
+        "synthesis_used": False,
         "revision_count": 0,
         "latency_sec": 0.0,
         "total_tokens": 0,
     }
-    return app.invoke(state)
+    if on_step is None:
+        return app.invoke(state)
+    merged: dict = dict(state)
+    for event in app.stream(state, stream_mode="updates"):
+        for node_name, update in event.items():
+            if isinstance(update, dict):
+                for k, v in update.items():
+                    if k in ("latency_sec", "total_tokens"):
+                        merged[k] = merged.get(k, 0) + v
+                    else:
+                        merged[k] = v
+            on_step(node_name, update or {})
+    return merged
 
 
 def main():
@@ -186,9 +238,19 @@ def main():
     ap.add_argument("query", nargs="?", default="Retrieval-augmented generation for scientific literature review")
     ap.add_argument("--no-filter", action="store_true", help="отключить фильтр надёжности (режим Б)")
     ap.add_argument("--no-verifier", action="store_true", help="отключить проверку утверждений (режим Б)")
+    ap.add_argument("--no-screener", action="store_true", help="КП3: отключить агента-скринера поиска (абляция DE)")
+    ap.add_argument("--no-reviewer", action="store_true", help="КП3: отключить 2-шагового рецензента надёжности (абляция RAG)")
+    ap.add_argument("--no-synthesizer", action="store_true", help="КП3: отключить агента-синтезатора (абляция Тимлида)")
     args = ap.parse_args()
 
-    result = run_pipeline(args.query, not args.no_filter, not args.no_verifier)
+    result = run_pipeline(
+        args.query,
+        not args.no_filter,
+        not args.no_verifier,
+        use_screener=False if args.no_screener else None,
+        use_reviewer_agent=False if args.no_reviewer else None,
+        use_synthesizer=False if args.no_synthesizer else None,
+    )
     print("\n================ РЕЗУЛЬТАТ ================")
     print(result.get("final_review") or "(пусто)")
     print(f"\nВремя узлов: {result['latency_sec']:.1f} с, токенов: {result['total_tokens']}")

@@ -233,7 +233,8 @@ class DraftEvalTest(unittest.TestCase):
 
         pages = {1: "Transformers use self-attention over tokens. " * 30,
                  2: "The model was fine-tuned on 40GB of text. " * 30}
-        with mock.patch.object(eb, "ask", side_effect=judge_only), \
+        with mock.patch.dict(os.environ, {"LLM_MODEL": "writer", "JUDGE_MODEL": "judge"}), \
+             mock.patch.object(eb, "ask", side_effect=judge_only), \
              mock.patch.object(self.ed, "get_llm", return_value=FakeLLM()), \
              mock.patch.object(eb, "pages_of",
                                side_effect=lambda aid: None if aid.endswith("99999") else dict(pages)), \

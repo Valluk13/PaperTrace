@@ -3,6 +3,7 @@ __pycache__/
 *.pyc
 .venv/
 downloaded_pdfs/
+data/
 .pytest_cache/
 *.tmp
 run_*.log

@@ -1,5 +1,5 @@
-# Файл: state.py (v1.2)
-# Единый контракт данных проекта PaperTrace (КП2).
+# Файл: state.py (v1.3)
+# Единый контракт данных проекта PaperTrace (КП3).
 # ВЛАДЕЛЕЦ: тимлид. Никто не меняет этот файл без согласования.
 # Если нужно новое поле, напишите тимлиду.
 
@@ -29,6 +29,8 @@ class PaperMeta(BaseModel):
     venue: str | None = Field(None, description="Конференция/журнал из OpenAlex; None, если не нашли или это сам arXiv")
     reliability_score: float = 0.0
     is_reliable: bool = False
+    screening_reason: str = ""      # КП3 (Data Engineer): обоснование скринера/реранкера поиска
+    reliability_reason: str = ""    # КП3 (RAG & Vector DB): обоснование 2-шагового рецензента
 
 
 # 2. Фрагмент текста из ChromaDB со строгой привязкой к странице (участник 3)
@@ -90,6 +92,9 @@ class AgentState(TypedDict):
     user_query: str
     use_reliability_filter: bool   # False => режим Б (обычный RAG)
     use_verifier: bool             # False => режим Б (без цикла проверки)
+    use_screener: bool             # КП3: абляция скринера/реранкера поиска (DE)
+    use_reviewer_agent: bool       # КП3: абляция 2-шагового рецензента надёжности (RAG)
+    use_synthesizer: bool          # КП3: абляция агента-синтезатора (Тимлид)
 
     is_safe_query: bool
     guard_reason: str   # почему guard принял вердикт: "llm" | "regex-fallback" | "" — без объявления
@@ -102,8 +107,12 @@ class AgentState(TypedDict):
     retrieved_chunks: list[DocumentChunk]
 
     draft_review: str
+    draft_pass1: str               # КП3: черновик 1-го прохода ДО верификатора (не перезаписывать на rev>0)
     claims: list[VerifiedClaim]
+    verified_claims_text: str      # КП3: склейка подтверждённых тезисов до синтезатора (fallback)
     final_review: str
+    synthesized_review: str        # КП3: связный обзор от агента-синтезатора
+    synthesis_used: bool           # КП3: True если сработал синтезатор, False при fallback
     revision_count: int
 
     latency_sec: Annotated[float, operator.add]
