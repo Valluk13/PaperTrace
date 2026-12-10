@@ -1,0 +1,24 @@
+services:
+  papertrace-bot:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: papertrace-bot
+    restart: unless-stopped
+    env_file:
+      - .env
+    volumes:
+      - bot_data:/app/data
+      - pdf_cache:/app/downloaded_pdfs
+      - chroma_cache:/home/papertrace/.cache/chroma
+    mem_limit: 2g
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  bot_data:
+  pdf_cache:
+  chroma_cache:
