@@ -25,10 +25,10 @@ import os
 import re
 import sys
 import time
-from typing import Dict, List, Optional
+from typing import Callable, Dict, List, Optional, Tuple
 
 from arxiv_searcher import get_paper_pages
-from common import normalize_arxiv_id
+from common import normalize_arxiv_id, parse_cited_claims
 
 # Внешние продукты цитируют по-разному: ссылкой на arXiv, голым id, doi или нумерованным
 # маркером [1] со списком литературы в конце. Для существования ссылки важен только arXiv id —
@@ -131,10 +131,117 @@ def audit_answer(item: dict, status: Dict[str, Optional[bool]]) -> Optional[dict
     }
 
 
+def _aggregate_mode_d(per_answer: List[dict]) -> dict:
+    by_prod_rows: Dict[str, List[dict]] = {}
+    for row in per_answer:
+        by_prod_rows.setdefault(str(row.get("product") or "не указан"), []).append(row)
+
+    def _agg(rows: List[dict]) -> dict:
+        scored = [r for r in rows if int(r.get("total_claims", 0)) > 0]
+        if not scored:
+            return {"answers": 0, "total_claims": 0,
+                    "citation_existence_rate": 0.0, "claim_support_rate": 0.0, "page_accuracy_rate": 0.0,
+                    "pooled_existence_rate": 0.0, "pooled_support_rate": 0.0, "pooled_page_rate": 0.0,
+                    "page1_share": 0.0}
+        n = len(scored)
+        tot_c = sum(int(r["total_claims"]) for r in scored)
+        p_exist = p_supp = p_page = p_den = p_page1 = 0
+        for r in scored:
+            for c in r.get("claim_checks") or []:
+                if c.get("arxiv_unavailable"):
+                    continue
+                p_den += 1
+                p_exist += int(bool(c.get("paper_found")))
+                p_supp += int(bool(c.get("supported_anywhere")))
+                p_page += int(bool(c.get("supported_on_cited_page")))
+                p_page1 += int(int(c.get("claimed_page") or 0) == 1)
+        div = p_den or 1
+        return {
+            "answers": n,
+            "total_claims": tot_c,
+            "citation_existence_rate": round(sum(float(r["citation_existence_rate"]) for r in scored) / n, 3),
+            "claim_support_rate": round(sum(float(r["claim_support_rate"]) for r in scored) / n, 3),
+            "page_accuracy_rate": round(sum(float(r["page_accuracy_rate"]) for r in scored) / n, 3),
+            "pooled_existence_rate": round(p_exist / div, 3),
+            "pooled_support_rate": round(p_supp / div, 3),
+            "pooled_page_rate": round(p_page / div, 3),
+            "page1_share": round(p_page1 / div, 3),
+        }
+
+    by_product = {prod: _agg(rows) for prod, rows in sorted(by_prod_rows.items())}
+    overall = _agg(per_answer)
+    return {"per_answer": per_answer, "by_product": by_product, "overall": overall}
+
+
+def evaluate_mode_d_claims(
+    items: List[dict],
+    evaluate_fn: Callable[[List[Tuple[str, str, int]]], dict],
+    *,
+    existing_rows: Optional[List[dict]] = None,
+    on_progress: Optional[Callable[[dict], None]] = None,
+) -> dict:
+    """Поутвержденческая оценка ответов Mode D тем же судьёй/ансамблем, что и A/B/C.
+
+    В mode_d_input.json 40 ответов (4 продукта × q01..q10) содержат явные цитаты вида
+    [arXiv:ID, стр. N] и распарсиваются common.parse_cited_claims в 237 утверждений.
+    """
+    per_answer: List[dict] = list(existing_rows or [])
+    done_keys = {(str(r.get("question_id") or ""), str(r.get("product") or "")) for r in per_answer}
+
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        text = (item.get("answer_text") or "").strip()
+        if not text or PLACEHOLDER in text:
+            continue
+        qid = str(item.get("question_id") or "")
+        prod = str(item.get("product") or "не указан")
+        if (qid, prod) in done_keys:
+            continue
+        parsed = parse_cited_claims(text)
+        if not parsed:
+            continue
+        try:
+            m = evaluate_fn(parsed)
+        except KeyboardInterrupt:
+            raise
+        except Exception as e:
+            print(f"[ModeD-Judge] {qid}/{prod}: сбой судьи ({type(e).__name__}: {e}) — пропускаю")
+            continue
+        row = {
+            "question_id": qid,
+            "product": prod,
+            "total_claims": int(m.get("total_claims", 0)),
+            "unavailable_claims": int(m.get("unavailable_claims", 0)),
+            "citation_existence_rate": float(m.get("citation_existence_rate", 0.0)),
+            "claim_support_rate": float(m.get("claim_support_rate", 0.0)),
+            "page_accuracy_rate": float(m.get("page_accuracy_rate", 0.0)),
+            "agreement_rate": m.get("agreement_rate"),
+            "arbiter_calls": m.get("arbiter_calls", 0),
+            "claim_checks": m.get("claims", []),
+        }
+        per_answer.append(row)
+        done_keys.add((qid, prod))
+        if on_progress is not None:
+            on_progress(_aggregate_mode_d(per_answer))
+
+    return _aggregate_mode_d(per_answer)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--input", default="mode_d_input.json")
     ap.add_argument("--out", default="mode_d_details.json")
+    ap.add_argument("--judge", action="store_true",
+                    help="запустить поутвержденческую проверку LLM-судьёй по всем цитатам mode_d_input.json")
+    ap.add_argument("--ensemble", action="store_true",
+                    help="использовать ансамбль судей (Judge1 + Judge2 + Arbiter) при --judge")
+    ap.add_argument("--rule", choices=["strict", "semantic"], default="strict",
+                    help="правило судьи при --judge (по умолчанию strict)")
+    ap.add_argument("--judge-out", default="mode_d_judge_details.json",
+                    help="куда сохранить результаты поутвержденческой проверки при --judge")
+    ap.add_argument("--fresh", action="store_true",
+                    help="игнорировать прошлый --judge-out и пересчитать заново")
     args = ap.parse_args()
 
     if not os.path.exists(args.input):
@@ -146,6 +253,77 @@ def main():
         items = json.load(f)
     if not isinstance(items, list):
         sys.exit(f"{args.input}: ожидается список объектов")
+
+    if args.judge:
+        import eval_benchmark as eb
+        from common import get_llm
+        eb._load_cache()
+        judge1 = get_llm("judge")
+        if judge1 is None:
+            sys.exit("JUDGE_MODEL не настроен в .env — для --judge нужен независимый судья")
+        if os.getenv("JUDGE_MODEL") in (None, "", os.getenv("LLM_MODEL")):
+            sys.exit("ОСТАНОВ: JUDGE_MODEL не задан или совпадает с LLM_MODEL — судья не независим.")
+        t0 = time.time()
+        judge2 = None
+        arbiter = None
+        if args.ensemble:
+            import judge_ensemble as je
+            judge2 = get_llm("judge2")
+            arbiter = get_llm("arbiter")
+
+            def eval_fn(claims):
+                return je.evaluate_claims_ensemble(claims, rule=args.rule, judge1=judge1, judge2=judge2, arbiter=arbiter)
+        else:
+            def eval_fn(claims):
+                return eb.evaluate_claims(judge1, claims, rule=args.rule)
+
+        ens_active = bool(args.ensemble and judge2 is not None)
+        existing_rows: List[dict] = []
+        if not args.fresh and os.path.exists(args.judge_out):
+            try:
+                with open(args.judge_out, encoding="utf-8") as f:
+                    prev = json.load(f)
+                if (isinstance(prev, dict) and prev.get("rule") == args.rule
+                        and bool(prev.get("ensemble")) == ens_active):
+                    existing_rows = list(prev.get("per_answer") or [])
+                    if existing_rows:
+                        print(f"[ModeD-Judge] возобновление: уже проверено {len(existing_rows)} ответов")
+            except Exception as e:
+                print(f"[ModeD-Judge] не удалось прочитать {args.judge_out}: {e!r}")
+
+        def _make_payload(res_obj: dict) -> dict:
+            return {
+                "updated_at": time.strftime("%Y-%m-%d %H:%M:%S"),
+                "input_file": args.input,
+                "rule": args.rule,
+                "ensemble": ens_active,
+                "judge_model": os.getenv("JUDGE_MODEL", ""),
+                "judge2_model": os.getenv("JUDGE2_MODEL", "") if ens_active else "",
+                "arbiter_model": os.getenv("ARBITER_MODEL", "") if (ens_active and arbiter is not None) else "",
+                **res_obj,
+            }
+
+        def _flush_progress(res_obj: dict) -> None:
+            eb._atomic_dump(args.judge_out, _make_payload(res_obj))
+
+        try:
+            res = evaluate_mode_d_claims(items, eval_fn, existing_rows=existing_rows, on_progress=_flush_progress)
+        finally:
+            eb._save_cache()
+        eb._atomic_dump(args.judge_out, _make_payload(res))
+
+        ov = res["overall"]
+        print(f"\n[ModeD-Judge] ответов {ov['answers']}, утверждений {ov['total_claims']} | "
+              f"время {time.time() - t0:.0f} с | правило={args.rule} | ensemble={ens_active}")
+        for prod, st in res["by_product"].items():
+            print(f"  {prod:20s}: n={st['answers']:2d}, claims={st['total_claims']:3d} | "
+                  f"exist={st['citation_existence_rate']:.3f}, support={st['claim_support_rate']:.3f}, "
+                  f"page={st['page_accuracy_rate']:.3f}, p1={st['page1_share']:.0%}")
+        print(f"  {'ИТОГО (overall)':20s}: exist={ov['citation_existence_rate']:.3f}, "
+              f"support={ov['claim_support_rate']:.3f}, page={ov['page_accuracy_rate']:.3f}, "
+              f"p1={ov['page1_share']:.0%}")
+        print(f"Сохранено: {args.judge_out}")
+        return
 
     t0 = time.time()
     status: Dict[str, Optional[bool]] = {}

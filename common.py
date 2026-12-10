@@ -137,3 +137,17 @@ def format_claims(items: List[Dict]) -> str:
     """[{'text','arxiv_id','page'}] -> единый текст с цитатами."""
     return " ".join(f"{i['text'].strip().rstrip('.')} "
                     f"[arXiv:{normalize_arxiv_id(i['arxiv_id'])}, стр. {i['page']}]." for i in items)
+
+def parse_bool(val: str) -> bool:
+    """Parse a string to boolean.
+    Accepts: 'true', '1', 'yes', 'on' (case-insensitive) -> True
+            'false', '0', 'no', 'off' (case-insensitive) -> False
+    Otherwise returns None."""
+    if not val:
+        return None
+    val_lower = val.strip().lower()
+    if val_lower in ('true', '1', 'yes', 'on'):
+        return True
+    if val_lower in ('false', '0', 'no', 'off'):
+        return False
+    return None
