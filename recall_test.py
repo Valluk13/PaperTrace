@@ -1,11 +1,21 @@
 # Файл: recall_test.py
-# Замер полноты поиска (Recall) для узла arxiv_searcher.
-# Печатает ДВЕ метрики по каждой теме и в итоге:
-#   Recall@6  — «боевой» режим: в проде MAX_PAPERS = 6, система забирает только топ-6 кандидатов;
-#   Recall@25 — «глубокий» режим: диагностический потолок поисковика по топ-25 кандидатам.
-# Запуск: python recall_test.py  (займёт 15-30 минут — качает PDF, не прерывать!)
+# Роль: Data Engineer — замер полноты поиска (Recall@6 и Recall@25) и абляция агента-скринера (КП3).
+#
+# Запуск:
+#   python recall_test.py                     # сравнение без скринера vs со скринером (абляция КП3)
+#   python recall_test.py --mode baseline     # только v2 (без LLM-скринера, 0 токенов)
+#   python recall_test.py --mode screener     # только с батчевым LLM-скринером
+#   python recall_test.py --limit 3           # быстрый прогон по первым N темам
+#
+# Оптимизация: метаданные кандидатов запрашиваются 1 раз на тему, без скачивания 25 PDF ради расчёта Recall.
+
+import argparse
+import json
+import os
+import arxiv
 
 import arxiv_searcher as S
+from common import get_llm
 
 TOPICS = [
     ("Mitigating hallucination in LLM-based literature review", ["2411.14199", "2309.11495", "2303.08896"]),
@@ -23,30 +33,130 @@ TOPICS = [
 ]
 
 K_BATTLE = 6    # боевой лимит: столько статей реально забирает система (MAX_PAPERS в проде)
-K_DEEP = 25     # глубина диагностического прогона
+K_DEEP = 25     # глубина пула кандидатов до реранкинга (SCREEN_CANDIDATES_LIMIT)
 
-S.MAX_PAPERS = K_DEEP   # делаем ОДИН глубокий прогон на тему (в бою хватает 6)
 
-hits6 = hits25 = total = 0
-for query, expected in TOPICS:
-    out = S.arxiv_search_node({"user_query": query, "search_queries": [query], "found_papers": []})
-    # found_papers идут в порядке обхода кандидатов, поэтому топ-6 — это просто первые 6
-    # из глубокого прогона: отдельный прогон с MAX_PAPERS=6 дал бы тот же набор.
-    found_ids = [S.clean_id(p.arxiv_id) for p in out["found_papers"]]
+def evaluate_topic_candidates(
+    query: str,
+    expected: list[str],
+    cand_meta: list[tuple[str, str, str]],
+    *,
+    llm=None,
+    mode: str = "both",
+) -> dict:
+    """Считает Recall@6 (baseline), Recall@6 (screener) и Recall@25 на одном списке кандидатов."""
     exp = [S.clean_id(e) for e in expected]
-    ok6 = sum(1 for e in exp if e in found_ids[:K_BATTLE])
-    ok25 = sum(1 for e in exp if e in found_ids)
-    hits6 += ok6
-    hits25 += ok25
-    total += len(exp)
-    print(f"Recall@{K_BATTLE} = {ok6}/{len(exp)} = {ok6/len(exp):.2f} | "
-          f"Recall@{K_DEEP} = {ok25}/{len(exp)} = {ok25/len(exp):.2f}   {query[:60]}")
+    base_ids = [S.clean_id(aid) for aid, _, _ in cand_meta]
+    ok6_base = sum(1 for e in exp if e in base_ids[:K_BATTLE])
+    ok25 = sum(1 for e in exp if e in base_ids[:K_DEEP])
 
-print(f"\nИТОГО Recall@{K_BATTLE}  = {hits6}/{total} = {hits6/total:.2f}")
-print(f"ИТОГО Recall@{K_DEEP} = {hits25}/{total} = {hits25/total:.2f}")
-print("\nКак читать: Recall@6 близок к нулю НЕ потому, что поиск плохой. Кандидаты из OpenAlex "
-      "дописываются в список после round-robin по arXiv, а в боевую выборку попадают первые "
-      f"{K_BATTLE} (MAX_PAPERS), поэтому эталонные статьи, найденные только через OpenAlex, "
-      "физически не успевают попасть в топ-6. Recall@25 показывает потолок того же поисковика. "
-      "Лечится перестановкой кандидатов в arxiv_searcher._candidate_ids — осознанно отложено, "
-      "чтобы не ломать сопоставимость с уже снятыми цифрами бенчмарка.")
+    ok6_scr = None
+    scr_ids: list[str] = []
+    reasons: dict[str, str] = {}
+    tokens = 0
+    if mode in ("both", "screener"):
+        scr_ids, reasons, tokens = S.screen_candidates_with_llm(query, cand_meta[:K_DEEP], llm, max_papers=K_BATTLE)
+        ok6_scr = sum(1 for e in exp if e in scr_ids[:K_BATTLE])
+
+    return {
+        "query": query,
+        "expected": exp,
+        "total": len(exp),
+        "hits6_base": ok6_base,
+        "hits6_screener": ok6_scr,
+        "hits25": ok25,
+        "base_top6": base_ids[:K_BATTLE],
+        "screener_top6": scr_ids[:K_BATTLE],
+        "reasons": reasons,
+        "tokens": tokens,
+    }
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description="PaperTrace: замер Recall@6/25 и абляция агента-скринера")
+    ap.add_argument("--mode", choices=("both", "baseline", "screener"), default="both")
+    ap.add_argument("--dataset", default=None,
+                    help="опционально загрузить темы с expected_arxiv_ids из JSON (например eval_dataset_big.json)")
+    ap.add_argument("--limit", type=int, default=0, help="ограничить число тем (0 = все)")
+    ap.add_argument("--out", default=None, help="опционально сохранить детали в JSON")
+    args = ap.parse_args()
+
+    llm = None if args.mode == "baseline" else get_llm()
+    if args.mode in ("both", "screener") and llm is None:
+        print("[Recall] ВНИМАНИЕ: LLM не настроена — скринер отработает в режиме fallback (= baseline)")
+
+    if args.dataset:
+        with open(args.dataset, encoding="utf-8") as f:
+            raw_ds = json.load(f)
+        topics = [
+            (str(x["user_query"]), list(x.get("expected_arxiv_ids") or []))
+            for x in raw_ds
+            if isinstance(x, dict) and x.get("user_query") and x.get("expected_arxiv_ids")
+        ]
+    else:
+        topics = list(TOPICS)
+    if args.limit > 0:
+        topics = topics[:args.limit]
+    client = S._get_client()
+    rows = []
+    hits6_base = hits6_scr = hits25 = total = tot_tokens = failed = 0
+
+    for query, expected in topics:
+        try:
+            candidates = S._candidate_ids([query])
+            batch = {}
+            if candidates:
+                batch = {
+                    S.clean_id(r.get_short_id()): r
+                    for r in client.results(arxiv.Search(id_list=candidates[:100]))
+                }
+        except Exception as e:
+            failed += 1
+            print(f"[Recall] Ошибка arXiv на теме {query[:55]!r}: {e!r} — пропускаю")
+            continue
+        cand_meta = [
+            (aid, batch[aid].title, batch[aid].summary)
+            for aid in candidates
+            if aid in batch
+        ][:K_DEEP]
+
+        row = evaluate_topic_candidates(query, expected, cand_meta, llm=llm, mode=args.mode)
+        row["screener_active"] = llm is not None and args.mode in ("both", "screener")
+        rows.append(row)
+        hits6_base += row["hits6_base"]
+        hits25 += row["hits25"]
+        total += row["total"]
+        tot_tokens += row["tokens"]
+        if row["hits6_screener"] is not None:
+            hits6_scr += row["hits6_screener"]
+            print(
+                f"Recall@{K_BATTLE} base={row['hits6_base']}/{row['total']} -> "
+                f"screener={row['hits6_screener']}/{row['total']} | "
+                f"Recall@{K_DEEP}={row['hits25']}/{row['total']}   {query[:55]}"
+            )
+        else:
+            print(
+                f"Recall@{K_BATTLE}={row['hits6_base']}/{row['total']} | "
+                f"Recall@{K_DEEP}={row['hits25']}/{row['total']}   {query[:55]}"
+            )
+        if args.out:
+            out_dir = os.path.dirname(args.out)
+            if out_dir:
+                os.makedirs(out_dir, exist_ok=True)
+            with open(args.out, "w", encoding="utf-8") as f:
+                json.dump(rows, f, ensure_ascii=False, indent=2)
+
+    div = total or 1
+    print(f"\nТем обработано: {len(rows)} (ошибок сети: {failed})")
+    print(f"ИТОГО Recall@{K_BATTLE} (baseline _interleave) = {hits6_base}/{total} = {hits6_base / div:.3f}")
+    if args.mode in ("both", "screener"):
+        tag = "LLM-скринер КП3" if llm is not None else "FALLBACK (= baseline, LLM не настроена)"
+        print(f"ИТОГО Recall@{K_BATTLE} ({tag}) = {hits6_scr}/{total} = {hits6_scr / div:.3f}")
+    print(f"ИТОГО Recall@{K_DEEP} (потолок пула кандидатов) = {hits25}/{total} = {hits25 / div:.3f}")
+    print(f"Токенов скринера всего: {tot_tokens}")
+    if args.out:
+        print(f"Сохранено: {args.out}")
+
+
+if __name__ == "__main__":
+    main()
