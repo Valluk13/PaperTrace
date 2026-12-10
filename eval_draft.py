@@ -22,6 +22,8 @@ import eval_benchmark as eb
 from state import ModeEvalResult
 
 NO_SOURCES_PREFIX = eb.NO_SOURCES_TEXT[:20]
+GUARD_BLOCK_PREFIX = eb.GUARD_BLOCK_TEXT[:20]
+NO_VERIFIED_PREFIX = "Ни одно утверждение"
 
 
 def draft_cells(results_path: str) -> List[ModeEvalResult]:
@@ -31,8 +33,11 @@ def draft_cells(results_path: str) -> List[ModeEvalResult]:
             r = ModeEvalResult(**item)
             if r.mode != "mode_c_papertrace" or not r.draft_text:
                 continue
-            if r.draft_text.startswith(NO_SOURCES_PREFIX) or not r.draft_text.strip():
-                continue          # C без надёжных источников: черновика как такового нет
+            if r.status in ("guard_blocked", "no_sources", "crashed", "judge_error"):
+                continue
+            dtxt = str(r.draft_text).strip()
+            if not dtxt or dtxt.startswith((NO_SOURCES_PREFIX, GUARD_BLOCK_PREFIX, NO_VERIFIED_PREFIX)):
+                continue          # C без надёжных источников или блокировка: черновика как такового нет
             out.append(r)
     return out
 
@@ -40,11 +45,15 @@ def draft_cells(results_path: str) -> List[ModeEvalResult]:
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--results", default="eval_results.json")
-    ap.add_argument("--out", default="eval_results_draft.json")
+    ap.add_argument("--out", default=None)
     args = ap.parse_args()
 
     if not os.path.exists(args.results):
         sys.exit(f"Нет файла {args.results} — сначала нужен основной прогон")
+    sfx = eb._results_suffix(args.results)
+    out_path = args.out or f"eval_results_draft{sfx}.json"
+    tbl_path = f"results_table_draft{eb._results_suffix(out_path) or sfx}.md"
+
     judge = get_llm("judge")
     if judge is None:
         sys.exit("Не настроен судья (JUDGE_MODEL в .env)")
@@ -59,25 +68,31 @@ def main():
     print(f"[Draft] пересчитываю {len(cells)} ячеек C по черновику, страница до {MAX_PAGE_CHARS} знаков")
 
     rows = []
-    for r in cells:
-        claims = eb.parse_cited_claims(r.draft_text)
-        status = "ok"
-        try:
-            metrics = eb.evaluate_claims(judge, claims)
-        except Exception as e:
-            print(f"[Draft] {r.question_id}: судья упал ({e!r}) — ячейка помечена judge_error")
-            metrics = {"total_claims": 0, "unavailable_claims": 0, "citation_existence_rate": 0.0,
-                       "claim_support_rate": 0.0, "page_accuracy_rate": 0.0, "claims": []}
-            status = "judge_error"
-        checks = metrics.pop("claims")
-        rows.append(ModeEvalResult(mode="mode_c_draft", question_id=r.question_id,
-                                   latency_sec=r.latency_sec, total_tokens=r.total_tokens,
-                                   search_recall=r.search_recall, status=status, claims=r.claims,
-                                   claim_checks=checks, review_text=r.draft_text, draft_text=r.draft_text,
-                                   claims_written=len(claims), **metrics))
+    try:
+        for r in cells:
+            claims = eb.parse_cited_claims(r.draft_text)
+            try:
+                metrics = eb.evaluate_claims(judge, claims)
+                status = eb.cell_status({"final": r.draft_text}, metrics, "mode_c_draft")
+            except KeyboardInterrupt:
+                raise
+            except Exception as e:
+                print(f"[Draft] {r.question_id}: судья упал ({e!r}) — ячейка помечена judge_error")
+                metrics = {"total_claims": 0, "unavailable_claims": 0, "citation_existence_rate": 0.0,
+                           "claim_support_rate": 0.0, "page_accuracy_rate": 0.0, "claims": []}
+                status = "judge_error"
+            checks = metrics.pop("claims")
+            rows.append(ModeEvalResult(mode="mode_c_draft", question_id=r.question_id,
+                                       latency_sec=r.latency_sec, total_tokens=r.total_tokens,
+                                       search_recall=r.search_recall, status=status, claims=r.claims,
+                                       claim_checks=checks, review_text=r.draft_text, draft_text=r.draft_text,
+                                       claims_written=len(claims), **metrics))
+            eb._atomic_dump(out_path, [x.model_dump() for x in rows])
+            eb._save_cache()
+            print(f"[Draft] {r.question_id}: тезисов {len(claims)} из {len(r.claims)} отобранных, "
+                  f"подтверждено {metrics['claim_support_rate']}, верная страница {metrics['page_accuracy_rate']}")
+    finally:
         eb._save_cache()
-        print(f"[Draft] {r.question_id}: тезисов {len(claims)} из {len(r.claims)} отобранных, "
-              f"подтверждено {metrics['claim_support_rate']}, верная страница {metrics['page_accuracy_rate']}")
 
     # Публикуем рядом три строки: B, C по черновику и C по финалу. Разница C(final) - C(draft) —
     # это и есть вклад внутреннего верификатора, измеренный без подмены выборки.
@@ -88,10 +103,10 @@ def main():
               "mode_b_vanilla_rag нужно его, а не финальный C.\n")
     table += (f"\n\nСудья за этот запуск: {eb._judge_tokens} токенов. Кэш судьи не трогает писателя: "
               f"тексты взяты из {args.results}.\n")
-    eb._atomic_dump(args.out, [r.model_dump() for r in rows])
-    eb._safe_write("results_table_draft.md", table + "\n")
+    eb._atomic_dump(out_path, [r.model_dump() for r in rows])
+    eb._safe_write(tbl_path, table + "\n")
     print("\n" + table)
-    print(f"\nСохранено: {args.out}, results_table_draft.md")
+    print(f"\nСохранено: {out_path}, {tbl_path}")
 
 
 if __name__ == "__main__":

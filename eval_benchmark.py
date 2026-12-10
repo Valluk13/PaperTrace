@@ -31,12 +31,14 @@ from common import (
     ask,
     extract_json,
     get_llm,
+    parse_bool,
     parse_cited_claims,
     quote_in_text,
     review_language,
 )
 from state import EvalCase, ModeEvalResult
 
+_COMMON_ASK = ask
 CACHE_PATH = "eval_cache.json"
 CACHE_SAVE_EVERY = 25   # fsync всего кэша после каждого вердикта = O(n^2) I/O на прогоне из 35 тем
 _cache: dict[str, dict] = {}
@@ -110,23 +112,38 @@ MEM_FLOOR_MB = 900
 
 
 def free_ram_mb() -> float | None:
-    """Свободная память в МБ; на системах кроме Windows возвращает None (проверка выключается)."""
-    if sys.platform != "win32":
-        return None
-    import ctypes
+    """Свободная память в МБ (Windows и Linux); на прочих ОС возвращает None."""
+    if sys.platform == "win32":
+        import ctypes
 
-    class MEMORYSTATUSEX(ctypes.Structure):
-        _fields_ = [("dwLength", ctypes.c_ulong), ("dwMemoryLoad", ctypes.c_ulong),
-                    ("ullTotalPhys", ctypes.c_ulonglong), ("ullAvailPhys", ctypes.c_ulonglong),
-                    ("ullTotalPageFile", ctypes.c_ulonglong), ("ullAvailPageFile", ctypes.c_ulonglong),
-                    ("ullTotalVirtual", ctypes.c_ulonglong), ("ullAvailVirtual", ctypes.c_ulonglong),
-                    ("ullAvailExtendedVirtual", ctypes.c_ulonglong)]
+        class MEMORYSTATUSEX(ctypes.Structure):
+            _fields_ = [("dwLength", ctypes.c_ulong), ("dwMemoryLoad", ctypes.c_ulong),
+                        ("ullTotalPhys", ctypes.c_ulonglong), ("ullAvailPhys", ctypes.c_ulonglong),
+                        ("ullTotalPageFile", ctypes.c_ulonglong), ("ullAvailPageFile", ctypes.c_ulonglong),
+                        ("ullTotalVirtual", ctypes.c_ulonglong), ("ullAvailVirtual", ctypes.c_ulonglong),
+                        ("ullAvailExtendedVirtual", ctypes.c_ulonglong)]
 
-    st = MEMORYSTATUSEX()
-    st.dwLength = ctypes.sizeof(MEMORYSTATUSEX)
-    if not ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(st)):
-        return None
-    return st.ullAvailPhys / 1024 / 1024
+        st = MEMORYSTATUSEX()
+        st.dwLength = ctypes.sizeof(MEMORYSTATUSEX)
+        if not ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(st)):
+            return None
+        return st.ullAvailPhys / 1024 / 1024
+    if sys.platform.startswith("linux") and os.path.exists("/proc/meminfo"):
+        try:
+            with open("/proc/meminfo", encoding="utf-8") as f:
+                for line in f:
+                    if line.startswith("MemAvailable:"):
+                        return int(line.split()[1]) / 1024.0
+        except Exception:
+            return None
+    return None
+
+
+def _results_suffix(path: str) -> str:
+    """Извлекает суффикс партии (_v2, _v3, _smoke) из имени eval_results*.json."""
+    name = os.path.basename(path or "")
+    m = re.match(r"^eval_results(?:_draft)?(?:_semantic)?(?:_ensemble)?(_[A-Za-z0-9_-]+)?\.json$", name)
+    return (m.group(1) or "") if m else ""
 
 
 # ---------------------------------------------------------------------------
@@ -146,8 +163,8 @@ def _save_cache() -> None:
     global _cache_dirty
     if not _cache_dirty:
         return
-    _safe_write(CACHE_PATH, json.dumps(_cache, ensure_ascii=False))
-    _cache_dirty = 0
+    if _safe_write(CACHE_PATH, json.dumps(_cache, ensure_ascii=False)):
+        _cache_dirty = 0
 
 
 def _cache_mark_dirty() -> None:
@@ -200,24 +217,28 @@ def judge_support(judge, claim: str, page_text: str, rule: str | None = None) ->
     key = hashlib.sha1(base.encode()).hexdigest()
     if key in _cache:
         return _cache[key]["supported"]
-    out, tok = ask(judge, system, f"CLAIM:\n{claim}\n\nPAGE TEXT:\n{page}")
+    pause = float(os.getenv("JUDGE_SLEEP", "0") or 0)
+    if ask is _COMMON_ASK:
+        out, tok = ask(judge, system, f"CLAIM:\n{claim}\n\nPAGE TEXT:\n{page}", sleep_sec=pause)
+    else:
+        out, tok = ask(judge, system, f"CLAIM:\n{claim}\n\nPAGE TEXT:\n{page}")
     _judge_tokens += tok
     data = extract_json(out)
-    if not isinstance(data, dict) or "supported" not in data:
+    parsed_ok = parse_bool(data.get("supported")) if isinstance(data, dict) else None
+    if parsed_ok is None:
         print("[Judge] ответ не распарсился — вердикт false, в кэш не пишем")
         return False
-    llm_ok = bool(data.get("supported"))
-    quote_found = (quote_in_text(str(data.get("quote") or ""), page_text, min_len=QUOTE_MIN)
+    llm_ok = parsed_ok
+    quote = str(data.get("quote") or "")
+    quote_found = (quote_in_text(quote, page_text, min_len=QUOTE_MIN)
                    if rule == "strict" else True)
     ok = llm_ok and quote_found
     # Пара хранится раздельно: по одному булеву «факт не подтверждён» неотличим от
     # «модель подтвердила, но подстрока не сошлась на переносах и лигатурах».
-    _cache[key] = {"supported": ok, "llm_supported": llm_ok, "quote_found": quote_found, "rule": rule,
+    _cache[key] = {"supported": ok, "llm_supported": llm_ok, "quote_found": quote_found,
+                   "quote": quote[:300], "rule": rule,
                    "quote_min": QUOTE_MIN if rule == "strict" else None}
     _cache_mark_dirty()
-    pause = float(os.getenv("JUDGE_SLEEP", "0") or 0)
-    if pause:
-        time.sleep(pause)
     return ok
 
 
@@ -311,9 +332,8 @@ def run_mode_bc(query: str, full: bool) -> dict:
     t0 = time.time()
     state = run_pipeline(query, use_reliability_filter=full, use_verifier=full)
     final = state.get("final_review", "")
-    # Черновик до верификатора нужен отдельной строкой: метрика судьи по финальному тексту меряет
-    # уже отфильтрованную самим пайплайном выборку, и сравнение B→C превращается в круг.
-    draft = state.get("draft_review") or final
+    # Истинный черновик прохода 1 (draft_pass1) до подсказок верификатора; fallback на draft_review для B/v2.
+    draft = state.get("draft_pass1") or state.get("draft_review") or final
     claims = [c.model_dump() if hasattr(c, "model_dump") else dict(c)
               for c in (state.get("claims") or [])]
     return {"final": final, "draft": draft, "claims": claims,
@@ -326,13 +346,15 @@ def cell_status(run: dict, metrics: dict, mode: str = "") -> str:
     mode различает брак формата и фабрикацию: у B/C все ссылки, не разрешившиеся в статьи, — это наш
     парсер (брак `[arXiv:arXiv:...]`, q17/q19/q30/q33), а у режима A — честный ответ чата: он выдумал
     id, существование 0 и должно попадать в метрики, а не исключаться из них как «инфраструктура»."""
-    text = (run.get("final") or "").strip()
+    text = str(run.get("final") or "").strip()
     if text.startswith(GUARD_BLOCK_TEXT[:20]):
         return "guard_blocked"
     if text.startswith(NO_SOURCES_TEXT[:20]):
         return "no_sources"
     if not metrics.get("total_claims") and not text:
         return "crashed"
+    if not metrics.get("total_claims") and int(metrics.get("unavailable_claims") or 0) > 0:
+        return "judge_error"
     checks = metrics.get("claims") or []
     if mode != "mode_a_chat" and checks and not any(c.get("paper_found") or c.get("arxiv_unavailable") for c in checks):
         # Только B/C: обзор написан, arXiv доступен, но ни одна ссылка не разрешилась — брак формата id,
@@ -374,7 +396,8 @@ def summarize(results: list[ModeEvalResult]) -> str:
             return (f"| {all_rs[0].mode} | {len(all_rs)} | {len(all_rs)} | 0 | — | — | — | — | — | — | — |")
         recalls = [r.search_recall for r in use if r.search_recall is not None]
         recall_cell = f"{sum(recalls) / len(recalls):.2f}" if recalls else "—"
-        avg = lambda f: sum(f(r) for r in use) / len(use)
+        def avg(f):
+            return sum(f(r) for r in use) / len(use)
         return (f"| {use[0].mode} | {len(all_rs)} | {sum(1 for r in all_rs if r.total_claims == 0)} | "
                 f"{sum(1 for r in all_rs if r.status in ('crashed', 'judge_error'))} | "
                 f"{avg(lambda r: r.total_claims):.1f} | "
@@ -416,10 +439,16 @@ def summarize(results: list[ModeEvalResult]) -> str:
     return "\n".join(lines)
 
 
-def _flush(results: list[ModeEvalResult], out_path: str) -> None:
-    """Перезаписываем после каждой ячейки: если процесс умрёт, потеряна одна ячейка, а не весь прогон."""
-    _atomic_dump(out_path, [r.model_dump() for r in results])
-    _safe_write("results_table.md", summarize(results) + "\n")
+def _flush(
+    results: list[ModeEvalResult],
+    out_path: str,
+    pending: dict[tuple[str, str], ModeEvalResult] | None = None,
+) -> None:
+    """Перезаписываем после каждой ячейки, сохраняя ещё не добранные pending-ячейки (resume не теряет тексты)."""
+    all_rows = list(results) + (list(pending.values()) if pending else [])
+    _atomic_dump(out_path, [r.model_dump() for r in all_rows])
+    tbl_path = f"results_table{_results_suffix(out_path)}.md"
+    _safe_write(tbl_path, summarize(all_rows) + "\n")
 
 
 def _git_sha() -> str:
@@ -441,10 +470,10 @@ def _git_dirty() -> list[str]:
         return []
 
 
-def _write_run_meta(results_file: str, dataset: str, modes: list[str], cells: int) -> None:
+def _write_run_meta(results_file: str, dataset: str, modes: list[str], cells: int) -> str:
     """Без этой страницы нельзя сказать, каким кодом и какой моделью получены цифры, а токены судьи
     терялись вместе с процессом: после resume стоимость прогона выглядела меньше, чем была."""
-    path = "eval_run_meta.json"
+    path = f"eval_run_meta{_results_suffix(results_file)}.json"
     prev: dict = {}
     if os.path.exists(path):
         try:
@@ -452,6 +481,7 @@ def _write_run_meta(results_file: str, dataset: str, modes: list[str], cells: in
                 prev = json.load(f)
         except Exception:
             prev = {}
+    prev_tokens = int(prev.get("judge_tokens_all_runs", 0)) if prev.get("results_file") == results_file else 0
     meta = {
         "updated_at": time.strftime("%Y-%m-%d %H:%M:%S"),
         "git_sha": _git_sha(),
@@ -464,11 +494,12 @@ def _write_run_meta(results_file: str, dataset: str, modes: list[str], cells: in
         "modes": list(modes),
         "cells_in_results": cells,
         "judge_tokens_this_run": _judge_tokens,
-        "judge_tokens_all_runs": int(prev.get("judge_tokens_all_runs", 0)) + _judge_tokens,
+        "judge_tokens_all_runs": prev_tokens + _judge_tokens,
         "cached_verdicts": len(_cache),
         "page_char_limit": MAX_PAGE_CHARS,
     }
     _atomic_dump(path, meta)
+    return path
 
 
 def main():
@@ -524,88 +555,93 @@ def main():
     mem_guard = os.getenv("MEM_GUARD_MB", "").strip()
     mem_floor = int(mem_guard) if mem_guard.isdigit() else MEM_FLOOR_MB
     stopped_low_mem = False
-    for case in cases:
-        worked = False   # память смотрим после темы с реальной работой, а не после полностью пропущенной
-        for m in args.modes:
-            key = (case.question_id, MODE_NAMES[m])
-            if key in done:
-                print(f"[Eval] {case.question_id}/{m} уже есть — пропускаю")
-                continue
-            print(f"\n=== {case.question_id} | режим {m.upper()} ===")
-            worked = True
-            old = pending.pop(key, None)
-            if old is not None and old.review_text:
-                # Текст уже оплачен: пересчитываем метрики по нему, не гоняя писателя и граф заново.
-                run = {"final": old.review_text, "draft": old.draft_text or old.review_text,
-                       "claims": old.claims, "latency": old.latency_sec, "tokens": old.total_tokens,
-                       "papers": [], "recall": old.search_recall, "from_file": True}
-                print(f"[Eval] беру обзор из прошлой ячейки ({len(old.review_text)} знаков), прогон не оплачиваю")
-            else:
+    tbl_path = f"results_table{_results_suffix(args.out)}.md"
+    meta_path = f"eval_run_meta{_results_suffix(args.out)}.json"
+    try:
+        for case in cases:
+            worked = False   # память смотрим после темы с реальной работой, а не после полностью пропущенной
+            for m in args.modes:
+                key = (case.question_id, MODE_NAMES[m])
+                if key in done:
+                    print(f"[Eval] {case.question_id}/{m} уже есть — пропускаю")
+                    continue
+                print(f"\n=== {case.question_id} | режим {m.upper()} ===")
+                worked = True
+                old = pending.pop(key, None)
+                if old is not None and old.review_text:
+                    # Текст уже оплачен: пересчитываем метрики по нему, не гоняя писателя и граф заново.
+                    run = {"final": old.review_text, "draft": old.draft_text or old.review_text,
+                           "claims": old.claims, "latency": old.latency_sec, "tokens": old.total_tokens,
+                           "papers": [], "recall": old.search_recall, "from_file": True}
+                    print(f"[Eval] беру обзор из прошлой ячейки ({len(old.review_text)} знаков), прогон не оплачиваю")
+                else:
+                    try:
+                        run = run_mode_a(case.user_query) if m == "a" else run_mode_bc(case.user_query, full=(m == "c"))
+                    except KeyboardInterrupt:
+                        raise
+                    except Exception as e:  # одна ошибка не должна убить всю ночь
+                        print(f"[Eval] {case.question_id}/{m} упал, пишу заглушку: {e!r}")
+                        results.append(ModeEvalResult(mode=MODE_NAMES[m], question_id=case.question_id,
+                                                      total_claims=0, citation_existence_rate=0.0,
+                                                      claim_support_rate=0.0, page_accuracy_rate=0.0,
+                                                      latency_sec=0.0, total_tokens=0, status="crashed"))
+                        _flush(results, args.out, pending=pending)
+                        if rag_is_dead():
+                            sys.exit("ОСТАНОВ: векторный поиск умер — остальные темы оплатили бы планировщик "
+                                     "ради заведомо пустых ячеек. Чинить reliability_rag/chromadb, затем "
+                                     "повторный запуск этой же команды (resume добьёт недостающее).")
+                        continue
+                text, draft = run["final"], run["draft"]
+                claims = parse_cited_claims(text)
+                loose = len(re.findall(r"arXiv\s*:", text or "", re.IGNORECASE)) - len(claims)
+                if loose > 0:
+                    print(f"[Eval] ВНИМАНИЕ: нераспознанных упоминаний arXiv: {loose} — знаменатель метрик меньше "
+                          f"реального числа цитат (в ячейке записано unparsed_citations)")
                 try:
-                    run = run_mode_a(case.user_query) if m == "a" else run_mode_bc(case.user_query, full=(m == "c"))
+                    metrics = evaluate_claims(judge, claims)
+                    status = cell_status(run, metrics, MODE_NAMES[m])
                 except KeyboardInterrupt:
                     raise
-                except Exception as e:  # одна ошибка не должна убить всю ночь
-                    print(f"[Eval] {case.question_id}/{m} упал, пишу заглушку: {e!r}")
-                    results.append(ModeEvalResult(mode=MODE_NAMES[m], question_id=case.question_id,
-                                                  total_claims=0, citation_existence_rate=0.0,
-                                                  claim_support_rate=0.0, page_accuracy_rate=0.0,
-                                                  latency_sec=0.0, total_tokens=0, status="crashed"))
-                    _flush(results, args.out)
-                    if rag_is_dead():
-                        sys.exit("ОСТАНОВ: векторный поиск умер — остальные темы оплатили бы планировщик "
-                                 "ради заведомо пустых ячеек. Чинить reliability_rag/chromadb, затем "
-                                 "повторный запуск этой же команды (resume добьёт недостающее).")
-                    continue
-            text, draft = run["final"], run["draft"]
-            claims = parse_cited_claims(text)
-            loose = len(re.findall(r"arXiv\s*:", text or "", re.IGNORECASE)) - len(claims)
-            if loose > 0:
-                print(f"[Eval] ВНИМАНИЕ: нераспознанных упоминаний arXiv: {loose} — знаменатель метрик меньше "
-                      f"реального числа цитат (в ячейке записано unparsed_citations)")
-            try:
-                metrics = evaluate_claims(judge, claims)
-                status = cell_status(run, metrics, MODE_NAMES[m])
-            except KeyboardInterrupt:
-                raise
-            except Exception as e:  # сбой судьи: метрики нулевые, но ОПЛАЧЕННЫЙ текст остаётся — доберём дёшево
-                print(f"[Eval] {case.question_id}/{m}: судья упал, метрики нулевые, текст сохранён: {e!r}")
-                metrics = {"total_claims": 0, "unavailable_claims": 0, "citation_existence_rate": 0.0,
-                           "claim_support_rate": 0.0, "page_accuracy_rate": 0.0, "claims": []}
-                status = "judge_error"
-            checks = metrics.pop("claims")
-            recall = run.get("recall")
-            if recall is None and m in ("b", "c") and case.expected_arxiv_ids:
-                recall = evaluate_search_recall(run["papers"], case.expected_arxiv_ids)
-            res = ModeEvalResult(mode=MODE_NAMES[m], question_id=case.question_id,
-                                 latency_sec=round(run["latency"], 1), total_tokens=run["tokens"],
-                                 search_recall=recall, status=status, claims=run["claims"],
-                                 claim_checks=checks, review_text=text, draft_text=draft,
-                                 unparsed_citations=max(loose, 0),
-                                 claims_written=len(parse_cited_claims(draft)), **metrics)
-            results.append(res)
-            print({k: v for k, v in res.model_dump().items()
-                   if k not in ("review_text", "draft_text", "claims", "claim_checks")})
-            _flush(results, args.out)
-        avail = free_ram_mb() if worked else None
-        if avail is not None and avail < mem_floor:
-            print(f"[Eval] ОСТАНОВ по памяти: свободно {avail:.0f} МБ, планка {mem_floor} МБ. "
-                  f"Следующая тема, скорее всего, убила бы процесс посреди прогона. Ячейки сохранены — "
-                  f"повторный запуск тем же командой добирает только недостающее. "
-                  f"Причина роста — векторный поиск (ephemeral-индексы в reliability_rag), а не кэш судьи.")
-            stopped_low_mem = True
-            break
+                except Exception as e:  # сбой судьи: метрики нулевые, но ОПЛАЧЕННЫЙ текст остаётся — доберём дёшево
+                    print(f"[Eval] {case.question_id}/{m}: судья упал, метрики нулевые, текст сохранён: {e!r}")
+                    metrics = {"total_claims": 0, "unavailable_claims": 0, "citation_existence_rate": 0.0,
+                               "claim_support_rate": 0.0, "page_accuracy_rate": 0.0, "claims": []}
+                    status = "judge_error"
+                checks = metrics.pop("claims")
+                recall = run.get("recall")
+                if recall is None and not run.get("from_file") and m in ("b", "c") and case.expected_arxiv_ids:
+                    recall = evaluate_search_recall(run["papers"], case.expected_arxiv_ids)
+                res = ModeEvalResult(mode=MODE_NAMES[m], question_id=case.question_id,
+                                     latency_sec=round(run["latency"], 1), total_tokens=run["tokens"],
+                                     search_recall=recall, status=status, claims=run["claims"],
+                                     claim_checks=checks, review_text=text, draft_text=draft,
+                                     unparsed_citations=max(loose, 0),
+                                     claims_written=len(parse_cited_claims(draft)), **metrics)
+                results.append(res)
+                print({k: v for k, v in res.model_dump().items()
+                       if k not in ("review_text", "draft_text", "claims", "claim_checks")})
+                _flush(results, args.out, pending=pending)
+            avail = free_ram_mb() if worked else None
+            if avail is not None and avail < mem_floor:
+                print(f"[Eval] ОСТАНОВ по памяти: свободно {avail:.0f} МБ, планка {mem_floor} МБ. "
+                      f"Следующая тема, скорее всего, убила бы процесс посреди прогона. Ячейки сохранены — "
+                      f"повторный запуск тем же командой добирает только недостающее. "
+                      f"Причина роста — векторный поиск (ephemeral-индексы в reliability_rag), а не кэш судьи.")
+                stopped_low_mem = True
+                break
+    finally:
+        _save_cache()
+        meta_path = _write_run_meta(args.out, args.dataset, args.modes, len(results) + len(pending))
 
-    _save_cache()
-    table = summarize(results)
+    all_rows = results + list(pending.values())
+    table = summarize(all_rows)
     if stopped_low_mem:
         table += "\n!!! Прогон остановлен охраной памяти: таблицы неполные, перезапустите той же командой.\n"
-    table += (f"\n\nСудья за этот прогон: {_judge_tokens} токенов (всего накоплено — в eval_run_meta.json). "
+    table += (f"\n\nСудья за этот прогон: {_judge_tokens} токенов (всего накоплено — в {meta_path}). "
               f"Колонка «Токенов» в таблице считает только писателя и узлы графа; полная стоимость прогона = сумма обеих цифр.\n")
-    _safe_write("results_table.md", table + "\n")
+    _safe_write(tbl_path, table + "\n")
     print("\n" + table)
-    _write_run_meta(args.out, args.dataset, args.modes, len(results))
-    print("\nСохранено: eval_results.json, results_table.md, eval_run_meta.json, eval_cache.json")
+    print(f"\nСохранено: {args.out}, {tbl_path}, {meta_path}, {CACHE_PATH}")
 
 
 if __name__ == "__main__":

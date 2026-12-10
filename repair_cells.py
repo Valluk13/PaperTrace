@@ -164,29 +164,39 @@ def main():
     ap.add_argument("--draft", default=DRAFT, help="исходный файл черновиков C")
     ap.add_argument("--suffix", default="",
                     help="суффикс выходных файлов (_v2 -> eval_results_semantic_v2.json); "
-                         "без него перезаписываются файлы v1")
+                         "если не задан, выводится автоматически из --results/--draft")
     args = ap.parse_args()
     phase = args.phase
-    if args.suffix:
+    sfx = (args.suffix or "").strip()
+    if sfx and not sfx.startswith("_"):
+        sfx = "_" + sfx
+    if not sfx:
+        src_for_sfx = args.draft if phase == "semantic-draft" else args.results
+        sfx = eb._results_suffix(src_for_sfx)
+    if sfx:
         global SEMANTIC_OUT, SEMANTIC_META, SEMANTIC_DRAFT_OUT, SEMANTIC_DRAFT_META
-        SEMANTIC_OUT = f"eval_results_semantic{args.suffix}.json"
-        SEMANTIC_META = f"eval_semantic_meta{args.suffix}.json"
-        SEMANTIC_DRAFT_OUT = f"eval_results_draft_semantic{args.suffix}.json"
-        SEMANTIC_DRAFT_META = f"eval_draft_semantic_meta{args.suffix}.json"
+        SEMANTIC_OUT = f"eval_results_semantic{sfx}.json"
+        SEMANTIC_META = f"eval_semantic_meta{sfx}.json"
+        SEMANTIC_DRAFT_OUT = f"eval_results_draft_semantic{sfx}.json"
+        SEMANTIC_DRAFT_META = f"eval_draft_semantic_meta{sfx}.json"
     if phase.startswith("semantic"):
         os.environ.setdefault("JUDGE_RULE", "semantic")
     judge = get_llm("judge")
     if judge is None:
         sys.exit("Не настроен судья (JUDGE_MODEL в .env)")
+    if os.getenv("JUDGE_MODEL") in (None, "", os.getenv("LLM_MODEL")):
+        sys.exit("ОСТАНОВ: JUDGE_MODEL не задан или совпадает с LLM_MODEL — судья не независим.")
     eb._load_cache()
     t0 = time.time()
-    if phase == "fix":
-        phase_fix(judge, args.results, args.draft)
-    elif phase == "semantic":
-        phase_semantic(judge, args.results)
-    else:
-        phase_semantic_draft(judge, args.draft)
-    eb._save_cache()
+    try:
+        if phase == "fix":
+            phase_fix(judge, args.results, args.draft)
+        elif phase == "semantic":
+            phase_semantic(judge, args.results)
+        else:
+            phase_semantic_draft(judge, args.draft)
+    finally:
+        eb._save_cache()
     print(f"[{phase}] готово за {time.time() - t0:.0f} с, токенов судьи {eb._judge_tokens}, "
           f"вердиктов в кэше {len(eb._cache)}", flush=True)
 

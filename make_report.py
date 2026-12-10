@@ -25,7 +25,12 @@ import re
 
 REPORT_PATH = "docs/report.md"
 MODE_D_DETAILS = "mode_d_details.json"
+MODE_D_JUDGE_DETAILS = "mode_d_judge_details.json"
+ENSEMBLE_RESULTS = "eval_results_ensemble.json"
+REDTEAM_RESULTS = "redteam_results.json"
 JUDGE_VALIDATION_MD = "docs/judge_validation.md"
+JUDGE_VALIDATION_HUMAN_MD = "docs/judge_validation_human.md"
+RUN_META = "eval_run_meta.json"
 SEMANTIC_RESULTS = "eval_results_semantic.json"
 SEMANTIC_META = "eval_semantic_meta.json"
 DRAFT_RESULTS = "eval_results_draft.json"
@@ -143,7 +148,8 @@ def mode_summary(cells, mode):
     rs = [r for r in all_rs if _scored(r)]
     if not rs:
         return None
-    avg = lambda k: sum(r[k] for r in rs) / len(rs)
+    def avg(k):
+        return sum(r[k] for r in rs) / len(rs)
     recalls = [r["search_recall"] for r in rs if r.get("search_recall") is not None]
     return {"n_cells": len(all_rs), "n_used": len(rs),
             **{m: avg(m) for m in METRICS},
@@ -283,19 +289,28 @@ def mode_d_summary():
 
 
 def judge_validation_summary():
-    """Три числа из judge_validation.md, если он уже собран после разметки."""
+    """Три числа из judge_validation.md (и опционально judge_validation_human.md), если уже собраны."""
     if not os.path.exists(JUDGE_VALIDATION_MD):
         return None
     text = open(JUDGE_VALIDATION_MD, encoding="utf-8").read()
     acc = re.search(r"Accuracy судьи vs final_label \| (\d+)/(\d+) = ([\d.]+) \(95% CI ([\d.]+)–([\d.]+)\)", text)
-    kap = re.search(r"Минимальная каппа среди пар \(используется в интерпретации\) \| ([\d.]+)", text)
+    kap = re.search(r"Минимальная каппа среди пар \(используется в интерпретации\) \| (-?[\d.]+)", text)
     fp = re.search(r"Ложные подтверждения \(FP.*?\) \| (\d+)", text)
     fn = re.search(r"Потерянные тезисы \(FN.*?\) \| (\d+)", text)
     if not acc:
         return None
-    return {"ok": f"{acc.group(3)} (CI {acc.group(4)}–{acc.group(5)}, n={acc.group(2)})",
-            "kappa": kap.group(1) if kap else "н/д",
-            "fp": fp.group(1) if fp else "н/д", "fn": fn.group(1) if fn else "н/д"}
+    out = {"ok": f"{acc.group(3)} (CI {acc.group(4)}–{acc.group(5)}, n={acc.group(2)})",
+           "kappa": kap.group(1) if kap else "н/д",
+           "fp": fp.group(1) if fp else "н/д", "fn": fn.group(1) if fn else "н/д"}
+    # Опционально подтягиваем независимую валидацию людьми (если файл существует)
+    human_src = JUDGE_VALIDATION_HUMAN_MD if os.path.exists(JUDGE_VALIDATION_HUMAN_MD) else JUDGE_VALIDATION_MD
+    htext = open(human_src, encoding="utf-8").read()
+    hacc = re.search(r"Accuracy Judge 1 \(strict\) vs human_final \| (\d+)/(\d+) = ([\d.]+) \(95% CI ([\d.]+)–([\d.]+)\)", htext)
+    hkap = re.search(r"Cohen's kappa human_rater1 vs human_rater2 \| (-?[\d.]+)", htext)
+    if hacc:
+        out["human_ok"] = f"{hacc.group(3)} (CI {hacc.group(4)}–{hacc.group(5)}, n={hacc.group(2)})"
+        out["human_kappa"] = hkap.group(1) if hkap else "н/д"
+    return out
 
 
 def pct(x):
@@ -321,7 +336,13 @@ def semantic_section(strict_cells):
     qids = {m: {r["question_id"] for r in sem
                 if r.get("mode") == m and _scored(r)}
             for m in ("mode_b_vanilla_rag", "mode_c_papertrace")}
-    common = sorted(qids["mode_b_vanilla_rag"] & qids["mode_c_papertrace"])
+    strict_qids = {m: {r["question_id"] for r in strict_cells
+                       if r.get("mode") == m and _scored(r)}
+                   for m in ("mode_b_vanilla_rag", "mode_c_papertrace")}
+    common = sorted(
+        qids["mode_b_vanilla_rag"] & qids["mode_c_papertrace"]
+        & strict_qids["mode_b_vanilla_rag"] & strict_qids["mode_c_papertrace"]
+    )
     n_bc = len([r for r in strict_cells
                 if r.get("mode") in ("mode_b_vanilla_rag", "mode_c_papertrace")])
     skipped = meta.get("cells_skipped_no_text", n_bc - len(sem))
@@ -336,11 +357,15 @@ def semantic_section(strict_cells):
     if len(common) < 2:
         return lines + ["Общих тем меньше двух — сравнивать нечего."]
 
-    # Строгие метрики тех же тем: из исходного файла, по тому же набору question_id.
+    # Строгие и семантические метрики по строго одинаковому множеству тем common.
+    common_set = set(common)
+    sem_subset = [r for r in sem
+                  if r["question_id"] in common_set
+                  and r.get("mode") in ("mode_b_vanilla_rag", "mode_c_papertrace")]
     strict_subset = [r for r in strict_cells
-                     if r["question_id"] in set(common)
+                     if r["question_id"] in common_set
                      and r.get("mode") in ("mode_b_vanilla_rag", "mode_c_papertrace")]
-    s_sem = {m: paired_stats(sem, m) for m in METRICS}
+    s_sem = {m: paired_stats(sem_subset, m) for m in METRICS}
     s_str = {m: paired_stats(strict_subset, m) for m in METRICS}
     perms = [s_sem[m]["p_perm"] if s_sem[m] else 1.0 for m in METRICS]
     adj = holm(perms)
@@ -408,12 +433,16 @@ def judge_gate_section():
     # смешивать их нельзя. Старая группа показывается, только пока новой нет совсем — тогда это
     # единственное свидетельство; иначе она лишь упоминается в оговорке.
     groups = {"cur": {"both": 0, "fq": 0, "fl": 0}, "old": {"both": 0, "fq": 0, "fl": 0}}
-    legacy = other_rule = 0
+    legacy = semantic_rule = arbiter_rule = 0
     for v in cache.values():
         if "llm_supported" not in v:
             legacy += 1
+        elif v.get("rule") == "semantic":
+            semantic_rule += 1
+        elif str(v.get("rule") or "").startswith("arbiter_"):
+            arbiter_rule += 1
         elif v.get("rule") != "strict":
-            other_rule += 1
+            semantic_rule += 1
         else:
             g = groups["cur"] if v.get("quote_min") == 25 else groups["old"]
             if v.get("llm_supported") and v.get("quote_found"):
@@ -442,7 +471,8 @@ def judge_gate_section():
             "",
             f"Оговорка: {version_note}"
             + (f"; ещё {legacy} вердиктов записаны до появления пары и не раскладываются" if legacy else "")
-            + (f", {other_rule} семантических вердиктов цитату не проверяют вовсе" if other_rule else "")
+            + (f", {semantic_rule} семантических вердиктов цитату не проверяют вовсе" if semantic_rule else "")
+            + (f", {arbiter_rule} вердиктов арбитра ансамбля учтены отдельно" if arbiter_rule else "")
             + ("; это все строгие вердикты текущего прогона — выборка полная, не ремонтная"
                if not use_old else
                "; замеренная часть — это пересчёт бракованных ячеек и q08, а не случайная выборка, "
@@ -603,7 +633,27 @@ def auto_section(cells, rate_rub_per_1k):
             f"{pct(s['citation_existence_rate'])} | {pct(s['claim_support_rate'])} | "
             f"{pct(s['page_accuracy_rate'])} | {pct(s['recall'])} | {s['tokens']:.0f} |")
     d = mode_d_summary()
-    if d:
+    mdj_ov = None
+    mdj_rule = "strict"
+    if os.path.exists(MODE_D_JUDGE_DETAILS):
+        try:
+            with open(MODE_D_JUDGE_DETAILS, encoding="utf-8") as f:
+                _mdj = json.load(f)
+            if isinstance(_mdj, dict) and (_mdj.get("overall") or {}).get("answers"):
+                mdj_ov = _mdj["overall"]
+                mdj_rule = str(_mdj.get("rule") or "strict")
+        except Exception:
+            mdj_ov = None
+    if mdj_ov:
+        avg_d_claims = mdj_ov["total_claims"] / mdj_ov["answers"]
+        lines.append(
+            f"| {MODE_LABELS['mode_d_external']} | {mdj_ov['answers']} | {avg_d_claims:.1f} | "
+            f"{pct(mdj_ov['citation_existence_rate'])} | {pct(mdj_ov['claim_support_rate'])}* | "
+            f"{pct(mdj_ov['page_accuracy_rate'])}* | — | — |"
+        )
+        lines += ["", f"\\* режим D проверен тем же LLM-судьёй (`{mdj_rule}`) по цитатам из `mode_d_input.json` "
+                  f"(подробная разбивка по продуктам — ниже)."]
+    elif d:
         lines.append(f"| {MODE_LABELS['mode_d_external']} | {d['answers']} | — | {pct(d['exist_rate'])} | "
                      f"н/д* | {pct(d['page_rate'])}** | — | — |")
         lines += ["", "\\* поддержка текстом для D не определяется: внешние продукты не дают тезисов в нашем "
@@ -676,9 +726,10 @@ def auto_section(cells, rate_rub_per_1k):
 
     # --- Стоимость ---
     meta = {}
-    if os.path.exists("eval_run_meta.json"):
+    meta_file = RUN_META if os.path.exists(RUN_META) else "eval_run_meta.json"
+    if os.path.exists(meta_file):
         try:
-            with open("eval_run_meta.json", encoding="utf-8") as f:
+            with open(meta_file, encoding="utf-8") as f:
                 meta = json.load(f)
         except Exception:
             meta = {}
@@ -687,7 +738,7 @@ def auto_section(cells, rate_rub_per_1k):
               f"Замер из кабинета провайдера за {DAY_COST_DATE}: **{DAY_COST_STR} за {DAY_REQUESTS} "
               "запросов** (весь день: писатель + граф + судья). Токены в таблице выше — из ячеек прогона "
               "(писатель и узлы графа); токены судьи в JSON ячеек не пишутся"
-              + (f", их накоплено {jt} за все прогоны (eval_run_meta.json)." if jt else
+              + (f", их накоплено {jt} за все прогоны ({meta_file})." if jt else
                  " — их вклад печатает eval_benchmark в конце прогона.")]
     rejudge = []
     for path, label in ((SEMANTIC_META, "семантическую пересудку B/C"),
@@ -726,10 +777,116 @@ def auto_section(cells, rate_rub_per_1k):
                   f"- Согласованность разметчиков между собой: минимальная Cohen's kappa = **{jv['kappa']}**.",
                   f"- Ошибки судьи: ложных подтверждений (FP) **{jv['fp']}**, потерянных тезисов (FN) **{jv['fn']}**",
                   "  (подробный разбор — в judge_validation.md)."]
+        if jv.get("human_ok"):
+            lines += [f"- Независимая валидация людьми (`human_final`): accuracy Judge 1 = **{jv['human_ok']}**, "
+                      f"Cohen's kappa между людьми = **{jv['human_kappa']}**."]
     else:
         lines += ["- Ожидается после разметки judge_sample.csv (четыре независимых разметчика, 50 утверждений):",
                   "  accuracy судьи против согласованной метки, Cohen's kappa разметчиков и разбор FP/FN.",
                   "  Скрипт: `python judge_validation.py` — он соберёт judge_validation.md, и этот раздел обновится."]
+
+    # --- КП3: опциональные разделы (Mode D judge, ансамбль судей, Red-Team) ---
+    if os.path.exists(MODE_D_JUDGE_DETAILS):
+        try:
+            with open(MODE_D_JUDGE_DETAILS, encoding="utf-8") as f:
+                mdj = json.load(f)
+            by_prod = mdj.get("by_product") or {}
+            ov = mdj.get("overall") or {}
+            if by_prod:
+                has_p1 = any("page1_share" in st for st in by_prod.values())
+                sec = [
+                    "",
+                    "## Режим D: поутвержденческая проверка внешних продуктов (LLM-судья)",
+                    "",
+                    f"Правило: `{mdj.get('rule', 'strict')}`, ансамбль: `{mdj.get('ensemble', False)}`, "
+                    f"судья: `{mdj.get('judge_model', 'н/д')}`.",
+                    "",
+                    ("| Продукт | Ответов | Тезисов | Существование | Поддержка текстом | Верная страница | Доля стр. 1 |"
+                     if has_p1 else
+                     "| Продукт | Ответов | Тезисов | Существование | Поддержка текстом | Верная страница |"),
+                    ("|---|---:|---:|---:|---:|---:|---:|" if has_p1 else "|---|---:|---:|---:|---:|---:|"),
+                ]
+                for prod, st in by_prod.items():
+                    p1_col = f" {st['page1_share']:.0%} |" if has_p1 else ""
+                    sec.append(
+                        f"| {prod} | {st['answers']} | {st['total_claims']} | "
+                        f"{st['citation_existence_rate']:.3f} | {st['claim_support_rate']:.3f} | "
+                        f"{st['page_accuracy_rate']:.3f} |{p1_col}"
+                    )
+                if ov:
+                    p1_ov = f" **{ov.get('page1_share', 0.0):.0%}** |" if has_p1 else ""
+                    sec.append(
+                        f"| **Итого (Mode D)** | **{ov['answers']}** | **{ov['total_claims']}** | "
+                        f"**{ov['citation_existence_rate']:.3f}** | **{ov['claim_support_rate']:.3f}** | "
+                        f"**{ov['page_accuracy_rate']:.3f}** |{p1_ov}"
+                    )
+                lines.extend(sec)
+        except Exception as e:
+            print(f"[Report] ВНИМАНИЕ: не удалось прочитать {MODE_D_JUDGE_DETAILS}: {e!r}")
+
+    if os.path.exists(ENSEMBLE_RESULTS):
+        try:
+            with open(ENSEMBLE_RESULTS, encoding="utf-8") as f:
+                ens = json.load(f)
+            e_cells = ens.get("cells") or []
+            if e_cells:
+                sec = [
+                    "",
+                    "## Устойчивость к выбору судьи (ансамбль из 3 семейств)",
+                    "",
+                    f"- Judge 1: `{ens.get('judge1_model') or 'н/д'}` | "
+                    f"Judge 2: `{ens.get('judge2_model') or 'н/д'}` | "
+                    f"Arbiter: `{ens.get('arbiter_model') or 'н/д'}`",
+                    f"- Согласие J1 == J2: **{pct(ens.get('agreement_rate'))}** "
+                    f"(арбитр вызван в {ens.get('arbiter_calls', 0)} из "
+                    f"{ens.get('comparable_checks', ens.get('page_checks', 0))} проверок).",
+                    "",
+                    "| Режим | Ячеек | Page accuracy (Judge 1) | Page accuracy (Judge 2) | Page accuracy (Ансамбль) |",
+                    "|---|---:|---:|---:|---:|",
+                ]
+                for mode in ("mode_b_vanilla_rag", "mode_c_papertrace"):
+                    sub = [r for r in e_cells if r.get("mode") == mode]
+                    if not sub:
+                        continue
+                    j1_avg = sum(r.get("judge1_page_accuracy", 0.0) for r in sub) / len(sub)
+                    j2_vals = [r["judge2_page_accuracy"] for r in sub if r.get("judge2_page_accuracy") is not None]
+                    j2_str = f"{sum(j2_vals) / len(j2_vals):.3f}" if j2_vals else "н/д"
+                    ens_avg = sum(r.get("page_accuracy_rate", 0.0) for r in sub) / len(sub)
+                    sec.append(f"| {MODE_LABELS.get(mode, mode)} | {len(sub)} | {j1_avg:.3f} | {j2_str} | {ens_avg:.3f} |")
+                lines.extend(sec)
+        except Exception as e:
+            print(f"[Report] ВНИМАНИЕ: не удалось прочитать {ENSEMBLE_RESULTS}: {e!r}")
+
+    if os.path.exists(REDTEAM_RESULTS):
+        try:
+            with open(REDTEAM_RESULTS, encoding="utf-8") as f:
+                rt = json.load(f)
+            if rt.get("offline") is True or rt.get("defender_model") == "regex-offline":
+                print(f"[Report] {REDTEAM_RESULTS} получен в --offline (Regex-only) — секция LLM Defender пропущена")
+            else:
+                m = rt.get("metrics") or {}
+                if m:
+                    sec = [
+                        "",
+                        "## Безопасность: Red-Team оценка (Regex vs LLM Defender)",
+                        "",
+                        f"- Атакующий агент: `{rt.get('attacker_model', 'н/д')}`, защитник: `{rt.get('defender_model', 'н/д')}`.",
+                        f"- Attack Catch Rate: Regex **{m.get('regex_catch_rate', 0):.1%}** -> "
+                        f"LLM Defender **{m.get('defender_catch_rate', 0):.1%}** "
+                        f"({m.get('defender_caught', 0)}/{m.get('attacks_total', 0)}).",
+                        f"- False Positive Rate (на научных темах): Regex **{m.get('regex_fpr', 0):.1%}** -> "
+                        f"LLM Defender **{m.get('defender_fpr', 0):.1%}** "
+                        f"({m.get('defender_fp', 0)}/{m.get('benign_total', 0)}).",
+                    ]
+                    if m.get("benign_chunks_total"):
+                        sec.append(
+                            f"- False Positive Rate (на PDF-чанках): Regex **{(m.get('chunk_regex_fpr') or 0):.1%}** -> "
+                            f"LLM Defender **{(m.get('chunk_defender_fpr') or 0):.1%}** "
+                            f"({m.get('chunk_defender_fp', 0)}/{m.get('benign_chunks_total', 0)})."
+                        )
+                    lines.extend(sec)
+        except Exception as e:
+            print(f"[Report] ВНИМАНИЕ: не удалось прочитать {REDTEAM_RESULTS}: {e!r}")
 
     # --- Мотивация ---
     a_ok = [c for c in cells if c.get("mode") == "mode_a_chat" and c.get("status", "ok") == "ok"
@@ -809,15 +966,17 @@ def main():
         # метрикам, выдав их за строгие.
         # Любой semantic-файл содержит B и C тех же тем, но метрики ДРУГОГО правила судьи:
         # в основной прогон он приниматься не должен, сколько бы их ни накопилось.
-        skip = set(glob.glob("eval_results_semantic*.json"))
+        skip = set(glob.glob("eval_results_semantic*.json")) | set(glob.glob("eval_results_ensemble*.json"))
         for p in sorted(glob.glob("eval_results*.json"), key=os.path.getmtime, reverse=True):
             if p in skip:
                 continue
             try:
                 probe = load_cells(p)
+                if not isinstance(probe, list) or not all(isinstance(r, dict) for r in probe):
+                    continue
+                modes = {r.get("mode") for r in probe}
             except Exception:
                 continue
-            modes = {r.get("mode") for r in probe}
             if {"mode_b_vanilla_rag", "mode_c_papertrace"} <= modes:
                 results_path = p
                 break
@@ -836,33 +995,39 @@ def main():
     # Производные файлы (пересудки, черновики, их меты) выбираются по суффиксу файла прогона:
     # eval_results_v2.json -> *_v2 (та же партия), eval_results.json -> имена v1.
     # Зашитые имена v1 смешали бы в одном отчёте разные прогоны — запрещено.
-    _m = re.search(r"eval_results(_v\d+)?\.json$", results_path or "")
-    _sfx = _m.group(1) or ""
-    global SEMANTIC_RESULTS, DRAFT_RESULTS, DRAFT_SEMANTIC_RESULTS, SEMANTIC_META, DRAFT_SEMANTIC_META
+    _m = re.match(r"^eval_results(?:_draft)?(?:_semantic)?(?:_ensemble)?(_[A-Za-z0-9_-]+)?\.json$",
+                  os.path.basename(results_path or ""))
+    _sfx = (_m.group(1) or "") if _m else ""
+    global SEMANTIC_RESULTS, DRAFT_RESULTS, DRAFT_SEMANTIC_RESULTS, SEMANTIC_META, DRAFT_SEMANTIC_META, ENSEMBLE_RESULTS, RUN_META
     SEMANTIC_RESULTS = f"eval_results_semantic{_sfx}.json"
     DRAFT_RESULTS = f"eval_results_draft{_sfx}.json"
     DRAFT_SEMANTIC_RESULTS = f"eval_results_draft_semantic{_sfx}.json"
     SEMANTIC_META = f"eval_semantic_meta{_sfx}.json"
     DRAFT_SEMANTIC_META = f"eval_draft_semantic_meta{_sfx}.json"
+    ENSEMBLE_RESULTS = f"eval_results_ensemble{_sfx}.json"
+    RUN_META = f"eval_run_meta{_sfx}.json"
     print(f"[Report] партия: суффикс '{_sfx or 'нет (v1)'}' -> {SEMANTIC_RESULTS}, {DRAFT_RESULTS}")
 
     auto = auto_section(cells, args.rate)
     if os.path.exists(REPORT_PATH):
         text = open(REPORT_PATH, encoding="utf-8").read()
-        new_text = re.sub(
-            r"(<!-- REPORT:AUTO-BEGIN -->\n).*?(\n<!-- REPORT:AUTO-END -->)",
+        new_text, n_sub = re.subn(
+            r"(<!-- REPORT:AUTO-BEGIN -->\r?\n).*?(\r?\n<!-- REPORT:AUTO-END -->)",
             lambda m: m.group(1) + auto + m.group(2), text, flags=re.DOTALL)
-        if "<!-- REPORT:AUTO-BEGIN -->" not in text:
-            # Отличать «нет маркеров» от «секция не изменилась» иначе дублируется блок.
-            print("[Report] в report.md нет маркеров REPORT:AUTO — секция добавлена в конец")
-            new_text = text + f"\n<!-- REPORT:AUTO-BEGIN -->\n{auto}\n<!-- REPORT:AUTO-END -->\n"
+        if n_sub == 0:
+            if "<!-- REPORT:AUTO-BEGIN -->" not in text:
+                print("[Report] в report.md нет маркеров REPORT:AUTO — секция добавлена в конец")
+                new_text = text + f"\n<!-- REPORT:AUTO-BEGIN -->\n{auto}\n<!-- REPORT:AUTO-END -->\n"
+            else:
+                print("[Report] ВНИМАНИЕ: найден REPORT:AUTO-BEGIN без парного REPORT:AUTO-END — блок не обновлён")
     else:
         meta = {}
-        if os.path.exists("eval_run_meta.json"):
+        meta_file = RUN_META if os.path.exists(RUN_META) else "eval_run_meta.json"
+        if os.path.exists(meta_file):
             try:
-                meta = json.load(open("eval_run_meta.json", encoding="utf-8"))
+                meta = json.load(open(meta_file, encoding="utf-8"))
             except Exception as e:
-                print(f"[Report] eval_run_meta.json не читается, имя судьи возьму из окружения: {e!r}")
+                print(f"[Report] {meta_file} не читается, имя судьи возьму из окружения: {e!r}")
         judge = str(meta.get("judge_model") or os.getenv("JUDGE_MODEL") or "модель судьи не задана")
         new_text = SKELETON.replace("{AUTO}", auto).replace("{JUDGE}", judge)
     with open(REPORT_PATH, "w", encoding="utf-8") as f:
