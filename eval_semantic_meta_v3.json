@@ -1,0 +1,17 @@
+{
+  "updated_at": "2026-12-11 07:29:19",
+  "judge_rule": "semantic",
+  "judge_model": "meta-llama/llama-3.3-70b-instruct",
+  "source_file": "eval_results_v3.json",
+  "cells": 70,
+  "cells_skipped_no_text": 0,
+  "judge_tokens_this_pass": 562491,
+  "git_sha": "580f362",
+  "git_dirty": [
+    "eval_cache.json",
+    "eval_results_draft_v3.json",
+    "eval_results_semantic_v3.json",
+    "eval_results_v3.json",
+    "eval_run_meta_v3.json"
+  ]
+}

@@ -1,0 +1,2785 @@
+{
+  "updated_at": "2026-12-11 07:54:32",
+  "input_file": "mode_d_input.json",
+  "rule": "strict",
+  "ensemble": false,
+  "judge_model": "meta-llama/llama-3.3-70b-instruct",
+  "judge2_model": "",
+  "arbiter_model": "",
+  "per_answer": [
+    {
+      "question_id": "q01",
+      "product": "Gemini Argon 4 Low",
+      "total_claims": 5,
+      "unavailable_claims": 0,
+      "citation_existence_rate": 1.0,
+      "claim_support_rate": 1.0,
+      "page_accuracy_rate": 0.8,
+      "agreement_rate": null,
+      "arbiter_calls": 0,
+      "claim_checks": [
+        {
+          "claim_text": "Large language models are increasingly adopted to support scientific literature reviews and evidence synthesis, yet they frequently generate plausible-sounding but fabricated bibliographic references that require post-hoc verification",
+          "source_arxiv_id": "2603.07287",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "To prevent such fabrications during related work generation, modular toolkits like LitLLM apply Retrieval-Augmented Generation (RAG) and sentence-based planning to ground synthesized summaries directly in retrieved academic papers",
+          "source_arxiv_id": "2402.01788",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": true,
+          "supported_on_other_page": 6
+        },
+        {
+          "claim_text": "Because retrieval systems and step-by-step reasoning prompts do not validate extracted findings across a broader research corpus, Peer Context Outlier Detection (P-COD) clusters methodologically similar papers in a shared semantic embedding space to flag anomalous data extractions for human review",
+          "source_arxiv_id": "2604.01461",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "Complementing claim-level verification, retrieval-grounded pipelines such as CiteCheck query scholarly metadata services to classify and automatically correct hallucinated or corrupted citations in AI-generated scientific reports",
+          "source_arxiv_id": "2605.27700",
+          "claimed_page": 2,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "Additionally, open-source verification interfaces like CheckIfExist enable researchers to batch-validate compiled bibliographies and replace unverified LLM outputs with authenticated BibTeX and APA records prior to manuscript submission",
+          "source_arxiv_id": "2602.15871",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        }
+      ]
+    },
+    {
+      "question_id": "q02",
+      "product": "Gemini Argon 4 Low",
+      "total_claims": 6,
+      "unavailable_claims": 0,
+      "citation_existence_rate": 1.0,
+      "claim_support_rate": 0.833,
+      "page_accuracy_rate": 0.167,
+      "agreement_rate": null,
+      "arbiter_calls": 0,
+      "claim_checks": [
+        {
+          "claim_text": "Automated evaluation of Retrieval-Augmented Generation (RAG) pipelines relies heavily on LLM-as-a-judge frameworks to reduce the need for costly human annotations",
+          "source_arxiv_id": "2311.09476",
+          "claimed_page": 2,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": true,
+          "supported_on_other_page": 8
+        },
+        {
+          "claim_text": "Early reference-free frameworks such as RAGAS introduced prompt-based LLM evaluation to estimate faithfulness, answer relevance, and context relevance without requiring ground-truth reference answers",
+          "source_arxiv_id": "2309.15217",
+          "claimed_page": 2,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": true,
+          "supported_on_other_page": 5
+        },
+        {
+          "claim_text": "To improve adaptability across diverse domains and provide statistical guarantees, the ARES framework fine-tunes lightweight LLM judges on synthetically generated query-passage-answer triples and computes confidence intervals via prediction-powered inference",
+          "source_arxiv_id": "2311.09476",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": true,
+          "supported_on_other_page": 8
+        },
+        {
+          "claim_text": "Moving beyond coarse holistic scores, RAGChecker decomposes generated responses and retrieved chunks into fine-grained claim-level entailment checks to diagnose specific retriever and generator failure modes",
+          "source_arxiv_id": "2408.08067",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": true,
+          "supported_on_other_page": 4
+        },
+        {
+          "claim_text": "Similarly, enterprise-focused frameworks enforce structured rubric scoring over multi-turn histories and case metadata to expose operational failures like workflow misalignment",
+          "source_arxiv_id": "2602.20379",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": false
+        },
+        {
+          "claim_text": "Despite these advances, recent surveys highlight that deploying LLMs as evaluative judges still faces standardization challenges regarding grading scales, prompt sensitivity, and alignment with human judgment",
+          "source_arxiv_id": "2405.07437",
+          "claimed_page": 13,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        }
+      ]
+    },
+    {
+      "question_id": "q03",
+      "product": "Gemini Argon 4 Low",
+      "total_claims": 7,
+      "unavailable_claims": 0,
+      "citation_existence_rate": 1.0,
+      "claim_support_rate": 1.0,
+      "page_accuracy_rate": 0.857,
+      "agreement_rate": null,
+      "arbiter_calls": 0,
+      "claim_checks": [
+        {
+          "claim_text": "Autonomous large language model (LLM) agents are highly vulnerable to indirect prompt injection (IPI) attacks, in which adversaries embed malicious directives inside untrusted external data returned by tools to hijack execution",
+          "source_arxiv_id": "2603.10749",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "An empirical study across 1.2 billion URLs revealed that in-page prompt injection is already deployed at scale on the web, identifying 15.3K confirmed instances across 11.7K webpages where 54 reusable templates account for 95% of all cases",
+          "source_arxiv_id": "2604.27202",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "To systematically evaluate how agents handle these threats in dynamic tool-calling environments, the AgentDojo framework provides a benchmark suite initially populated with 97 realistic tasks and 629 security test cases",
+          "source_arxiv_id": "2406.13352",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "At the model level, defensive training methods like SecAlign apply preference optimization to bolster robustness against unseen prompt injections while maintaining practical utility comparable to unaligned models",
+          "source_arxiv_id": "2410.05451",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "Because model-level alignment alone cannot guarantee structural constraints, system-level architectures such as the f-secure LLM system separate the LLM-based planner from a rule-based executor and apply information flow control principles to prevent execution trace compromise",
+          "source_arxiv_id": "2409.19091",
+          "claimed_page": 2,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "Similarly, multi-layered defense frameworks combine content filtering, prompt architecture improvements, and response verification to protect retrieval-augmented agents across multiple pipeline stages",
+          "source_arxiv_id": "2511.15759",
+          "claimed_page": 2,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": true,
+          "supported_on_other_page": 1
+        },
+        {
+          "claim_text": "More recently, action-level causal attribution via AttriGuard leverages parallel counterfactual tests to gate proposed tool calls, achieving a 0% attack success rate under static attacks while remaining resilient against adaptive optimization-based adversaries",
+          "source_arxiv_id": "2603.10749",
+          "claimed_page": 2,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        }
+      ]
+    },
+    {
+      "question_id": "q04",
+      "product": "Gemini Argon 4 Low",
+      "total_claims": 5,
+      "unavailable_claims": 0,
+      "citation_existence_rate": 1.0,
+      "claim_support_rate": 0.8,
+      "page_accuracy_rate": 0.2,
+      "agreement_rate": null,
+      "arbiter_calls": 0,
+      "claim_checks": [
+        {
+          "claim_text": "LangGraph has become the most widely adopted graph-based agent framework for complex tasks, functioning as a semi-deterministic multi-ready-unit scheduler that supports parallel node execution via fan-out/fan-in patterns, conditional edges, state channels, and runtime graph modification",
+          "source_arxiv_id": "2604.11378",
+          "claimed_page": 4,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": true,
+          "supported_on_other_page": 6
+        },
+        {
+          "claim_text": "Within this architecture, developers orchestrate multi-agent systems by explicitly defining states, agent nodes, and transition edges, as well as setting human-in-the-loop breakpoints during the graph execution process to guide complex workflows",
+          "source_arxiv_id": "2412.03801",
+          "claimed_page": 3,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": true,
+          "supported_on_other_page": 12
+        },
+        {
+          "claim_text": "In complex code synthesis and verification reasoning tasks such as microservice generation, multi-agent systems built on top of LangGraph divide responsibilities across specialized initialization, coding, and Docker testing nodes that rely on iterative reflection to improve output quality",
+          "source_arxiv_id": "2508.20119",
+          "claimed_page": 7,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": true,
+          "supported_on_other_page": 8
+        },
+        {
+          "claim_text": "Similarly, automated software debugging workflows utilize LangGraph as a graph-based orchestration library to coordinate LLM-based agent operations, significantly enhancing both the efficiency and accuracy of bug fixing",
+          "source_arxiv_id": "2502.18465",
+          "claimed_page": 3,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "Empirical benchmark evaluations of multi-agent assistant workflows further show that because LangGraph passes only the system prompt and prior agent results as input, it achieves highly competitive token efficiency at an average cost of $0.14 per query compared to $0.80 in AutoGen",
+          "source_arxiv_id": "2504.18373",
+          "claimed_page": 5,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": false
+        }
+      ]
+    },
+    {
+      "question_id": "q05",
+      "product": "Gemini Argon 4 Low",
+      "total_claims": 5,
+      "unavailable_claims": 0,
+      "citation_existence_rate": 1.0,
+      "claim_support_rate": 1.0,
+      "page_accuracy_rate": 0.8,
+      "agreement_rate": null,
+      "arbiter_calls": 0,
+      "claim_checks": [
+        {
+          "claim_text": "Iterative self-refinement enables language agents to generate an initial output, produce multi-aspect feedback on that response, and iteratively refine their generation using the same underlying model without additional training",
+          "source_arxiv_id": "2303.17651",
+          "claimed_page": 2,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "Extending this paradigm to multi-trial agentic settings, the Reflexion framework converts binary or scalar reward signals from task trajectories into verbal self-reflections stored in an episodic memory buffer to guide future trials",
+          "source_arxiv_id": "2303.11366",
+          "claimed_page": 2,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "In complex planning domains, Language Agent Tree Search unifies reasoning, acting, and planning by combining Monte Carlo Tree Search with both environmental observations and verbal self-reflection to refine decision-making",
+          "source_arxiv_id": "2310.04406",
+          "claimed_page": 2,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "Despite the popularity of reflection loops, empirical evaluations of intrinsic self-correction demonstrate that large language models struggle to properly judge the correctness of their own reasoning without external feedback, often degrading performance by modifying correct answers into incorrect ones",
+          "source_arxiv_id": "2310.01798",
+          "claimed_page": 2,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": true,
+          "supported_on_other_page": 8
+        },
+        {
+          "claim_text": "To overcome the limitations of purely internal reflection, the CRITIC framework equips agents to interact with external tools such as search engines and code interpreters to verify desired aspects of an initial output before amending errors based on grounded critiques",
+          "source_arxiv_id": "2305.11738",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        }
+      ]
+    },
+    {
+      "question_id": "q06",
+      "product": "Gemini Argon 4 Low",
+      "total_claims": 6,
+      "unavailable_claims": 0,
+      "citation_existence_rate": 1.0,
+      "claim_support_rate": 0.5,
+      "page_accuracy_rate": 0.167,
+      "agreement_rate": null,
+      "arbiter_calls": 0,
+      "claim_checks": [
+        {
+          "claim_text": "Standard retrieval-augmented generation (RAG) systems rely on splitting text documents into isolated chunks and embedding them into a vector space to perform semantic similarity search",
+          "source_arxiv_id": "2404.16130",
+          "claimed_page": 3,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": true,
+          "supported_on_other_page": 2
+        },
+        {
+          "claim_text": "While this vector-based semantic retrieval excels at answering detailed, single-hop factual queries, it struggles to connect dispersed information across documents when answering complex, multi-hop questions",
+          "source_arxiv_id": "2502.11371",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": false
+        },
+        {
+          "claim_text": "To overcome these structural limitations, GraphRAG constructs a knowledge graph of entities and relationships from the source corpus, enabling the retrieval of interconnected subgraphs or hierarchical community summaries",
+          "source_arxiv_id": "2405.16506",
+          "claimed_page": 2,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": false
+        },
+        {
+          "claim_text": "Empirical evaluations demonstrate that GraphRAG significantly outperforms naive vector search in answer comprehensiveness and diversity on global sensemaking and multi-hop reasoning tasks",
+          "source_arxiv_id": "2404.16130",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "In domain-specific document question answering, GraphRAG achieves higher context precision and faithfulness by following explicit relational paths, whereas traditional vector retrieval maintains higher context recall for direct extractive queries",
+          "source_arxiv_id": "2408.04948",
+          "claimed_page": 6,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": false
+        },
+        {
+          "claim_text": "Consequently, modern architectures such as LightRAG and HybridRAG integrate graph-based indexing with vector similarity search to balance relational reasoning depth, retrieval efficiency, and fine-grained factual recall",
+          "source_arxiv_id": "2410.05779",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": true,
+          "supported_on_other_page": 4
+        }
+      ]
+    },
+    {
+      "question_id": "q07",
+      "product": "Gemini Argon 4 Low",
+      "total_claims": 7,
+      "unavailable_claims": 0,
+      "citation_existence_rate": 1.0,
+      "claim_support_rate": 0.571,
+      "page_accuracy_rate": 0.143,
+      "agreement_rate": null,
+      "arbiter_calls": 0,
+      "claim_checks": [
+        {
+          "claim_text": "Reducing the monetary overhead of deploying large language models (LLMs) relies heavily on dynamic API routing and cost-aware external tool execution",
+          "source_arxiv_id": "2305.05176",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": false
+        },
+        {
+          "claim_text": "Foundational frameworks like FrugalGPT address API pricing disparities by utilizing sequential LLM cascades that query inexpensive models first and escalate to costly proprietary APIs only when response reliability scores are insufficient",
+          "source_arxiv_id": "2305.05176",
+          "claimed_page": 2,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": true,
+          "supported_on_other_page": 5
+        },
+        {
+          "claim_text": "Rather than invoking multiple models sequentially, predictive routing systems such as RouteLLM leverage human preference data and matrix factorization to estimate ahead of inference whether a weaker model can satisfy a prompt, cutting expensive strong-model calls by more than half",
+          "source_arxiv_id": "2406.18665",
+          "claimed_page": 7,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": true,
+          "supported_on_other_page": 9
+        },
+        {
+          "claim_text": "Expanding beyond binary selection, Cost-Spectrum Contrastive Routing (CSCR) embeds user queries and diverse API experts into a shared metric space to execute microsecond nearest-neighbor routing that optimizes the accuracy-cost Pareto frontier by up to 25%",
+          "source_arxiv_id": "2508.12491",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "For classification-oriented workloads, ThriftLLM formalizes budget-constrained model selection as a dynamic programming problem to aggregate responses from an optimal subset of candidate APIs without exceeding user-defined financial limits",
+          "source_arxiv_id": "2501.04901",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": false
+        },
+        {
+          "claim_text": "When LLMs are augmented with external APIs and functional tools, CATP-LLM mitigates multi-step execution costs by integrating cost-aware offline planning with fine-tuned compact backbones that outperform GPT-4 in plan quality at a fraction of the expense",
+          "source_arxiv_id": "2411.16313",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": true,
+          "supported_on_other_page": 2
+        },
+        {
+          "claim_text": "Furthermore, the BATS framework formalizes test-time scaling for tool-augmented agents under strict invocation budgets, unifying token consumption and third-party API fees into a single economic metric to prevent wasteful search and browsing loops",
+          "source_arxiv_id": "2511.17006",
+          "claimed_page": 2,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": false
+        }
+      ]
+    },
+    {
+      "question_id": "q08",
+      "product": "Gemini Argon 4 Low",
+      "total_claims": 6,
+      "unavailable_claims": 0,
+      "citation_existence_rate": 1.0,
+      "claim_support_rate": 1.0,
+      "page_accuracy_rate": 0.833,
+      "agreement_rate": null,
+      "arbiter_calls": 0,
+      "claim_checks": [
+        {
+          "claim_text": "Lifelong learning agents require specialized memory architectures to accumulate knowledge across sequential tasks while mitigating catastrophic forgetting",
+          "source_arxiv_id": "2503.12923",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": true,
+          "supported_on_other_page": 2
+        },
+        {
+          "claim_text": "To overcome finite context windows, operating-system-inspired frameworks such as MemGPT manage hierarchical memory tiers to provide an illusion of unlimited context during extended interactions",
+          "source_arxiv_id": "2310.08560",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "In continual visual learning, the Remembering Transformer incorporates a mixture-of-adapters architecture alongside generative novelty detection to dynamically route task data and preserve prior knowledge with minimal memory overhead",
+          "source_arxiv_id": "2404.07518",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "Furthermore, transformer attention mechanisms naturally develop human-like episodic memory structures and temporal contiguity effects during training, which supports processing over extended temporal contexts",
+          "source_arxiv_id": "2502.06902",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "For inter-environment lifelong learning, frameworks like LifeMem cluster interaction trajectories into structured workflows and distill reusable skills to enable cross-domain experience transfer",
+          "source_arxiv_id": "2609.12655",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "Together, cognitive architectures and large language models can be integrated to verify, update, and store domain-specific production rules for long-term autonomous adaptation",
+          "source_arxiv_id": "2403.00810",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        }
+      ]
+    },
+    {
+      "question_id": "q09",
+      "product": "Gemini Argon 4 Low",
+      "total_claims": 6,
+      "unavailable_claims": 0,
+      "citation_existence_rate": 1.0,
+      "claim_support_rate": 1.0,
+      "page_accuracy_rate": 0.5,
+      "agreement_rate": null,
+      "arbiter_calls": 0,
+      "claim_checks": [
+        {
+          "claim_text": "Automated red teaming uses attacker language models to automatically generate adversarial test cases and uncover harmful behaviors in target models before deployment",
+          "source_arxiv_id": "2202.03286",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": true,
+          "supported_on_other_page": 2
+        },
+        {
+          "claim_text": "In black-box settings, Prompt Automatic Iterative Refinement (PAIR) leverages an attacker LLM to iteratively refine semantic jailbreak prompts against a target LLM in fewer than twenty queries",
+          "source_arxiv_id": "2310.08419",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "Standardized evaluation frameworks such as HarmBench benchmark both automated red-teaming attacks and robust refusal mechanisms across 510 unique harmful behaviors spanning textual and multimodal domains",
+          "source_arxiv_id": "2402.04249",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": true,
+          "supported_on_other_page": 5
+        },
+        {
+          "claim_text": "Autonomous multi-agent frameworks like AutoRedTeamer further expand vulnerability discovery by integrating lifelong attack discovery with automated strategy orchestration",
+          "source_arxiv_id": "2503.15754",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": true,
+          "supported_on_other_page": 2
+        },
+        {
+          "claim_text": "To detect and block adversarial inputs and unsafe generations in conversational applications, safeguard models such as Llama Guard classify user prompts and model responses according to a safety risk taxonomy",
+          "source_arxiv_id": "2312.06674",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "Complementing classifier-based guards, SmoothLLM detects and mitigates gradient-based and semantic jailbreaks by applying random character-level perturbations to multiple copies of an input prompt and aggregating the resulting predictions",
+          "source_arxiv_id": "2310.03684",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        }
+      ]
+    },
+    {
+      "question_id": "q10",
+      "product": "Gemini Argon 4 Low",
+      "total_claims": 7,
+      "unavailable_claims": 0,
+      "citation_existence_rate": 1.0,
+      "claim_support_rate": 0.714,
+      "page_accuracy_rate": 0.143,
+      "agreement_rate": null,
+      "arbiter_calls": 0,
+      "claim_checks": [
+        {
+          "claim_text": "Traditional text-based retrieval-augmented generation (RAG) pipelines rely on optical character recognition and layout parsing, which frequently discard crucial visual information embedded within complex tables, charts, and figures in scientific documents",
+          "source_arxiv_id": "2406.11251",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": false
+        },
+        {
+          "claim_text": "To overcome cascading parsing errors, recent multimodal retrieval architectures bypass text extraction entirely by encoding rendered document page screenshots directly through vision-language models",
+          "source_arxiv_id": "2406.11251",
+          "claimed_page": 2,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": true,
+          "supported_on_other_page": 1
+        },
+        {
+          "claim_text": "Specifically, the ColPali framework generates multi-vector patch embeddings from page images and employs a late-interaction matching mechanism to substantially improve retrieval accuracy and latency across visually complex pages",
+          "source_arxiv_id": "2407.01449",
+          "claimed_page": 2,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": true,
+          "supported_on_other_page": 1
+        },
+        {
+          "claim_text": "Building upon visual page retrievers, end-to-end multimodal RAG systems like VisRAG utilize vision-language models for both dense page retrieval and visual answer generation, effectively preserving intricate tabular layouts and graphical plots",
+          "source_arxiv_id": "2410.10594",
+          "claimed_page": 3,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": true,
+          "supported_on_other_page": 4
+        },
+        {
+          "claim_text": "Similarly, M3DocRAG combines ColPali visual embeddings with multimodal language models to synthesize evidence across multi-page and multi-document corpora containing diverse figures, charts, and tables",
+          "source_arxiv_id": "2411.04952",
+          "claimed_page": 3,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "Despite these architectural advances, the SPIQA benchmark demonstrates that answering fine-grained questions over scientific articles still requires integrating multiple visual contexts with accompanying text, where retrieval filtering errors remain a key bottleneck",
+          "source_arxiv_id": "2407.09413",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": false
+        },
+        {
+          "claim_text": "Furthermore, evaluations on long-context scientific and technical documents in MMLongBench-Doc confirm that cross-page reasoning over heterogeneous tables and figures continues to challenge current multimodal pipelines",
+          "source_arxiv_id": "2407.01523",
+          "claimed_page": 2,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": true,
+          "supported_on_other_page": 9
+        }
+      ]
+    },
+    {
+      "question_id": "q01",
+      "product": "Gemini Flash 3.8 High",
+      "total_claims": 6,
+      "unavailable_claims": 0,
+      "citation_existence_rate": 1.0,
+      "claim_support_rate": 0.833,
+      "page_accuracy_rate": 0.5,
+      "agreement_rate": null,
+      "arbiter_calls": 0,
+      "claim_checks": [
+        {
+          "claim_text": "The rapid adoption of large language models in scientific writing has resulted in a marked surge of fabricated references across repositories, highlighting the vulnerability of automated academic synthesis to hallucinatory outputs",
+          "source_arxiv_id": "2605.07723",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "Large-scale empirical evaluations demonstrate that non-existent and misattributed citations remain an unavoidable challenge across major foundation models when generating reference lists and synthesizing literature",
+          "source_arxiv_id": "2412.13612",
+          "claimed_page": 2,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": false
+        },
+        {
+          "claim_text": "To systematically address these failures, recent taxonomies categorize errors into knowledge-based and logic-based hallucinations, demonstrating that retrieval grounding and reasoning enhancements serve as complementary mitigation mechanisms",
+          "source_arxiv_id": "2510.24476",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "In literature synthesis tasks, decomposing the workflow into explicit retrieval and plan-conditioned generation steps suppresses hallucinated references by 18% to 26% relative to direct prompting",
+          "source_arxiv_id": "2412.15249",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": true,
+          "supported_on_other_page": 2
+        },
+        {
+          "claim_text": "Standard retrieval-augmented systems nonetheless remain vulnerable when retrieved evidence is incomplete, as per-document prompting lacks the corpus-wide awareness needed to detect inconsistent scientific claims",
+          "source_arxiv_id": "2604.01461",
+          "claimed_page": 2,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": true,
+          "supported_on_other_page": 1
+        },
+        {
+          "claim_text": "Comparing extracted findings against semantic peer groups enables context-aware outlier detection, achieving up to 98% precision in identifying corrupted facts and filtering out hallucinations from automated scientific literature reviews",
+          "source_arxiv_id": "2604.01461",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        }
+      ]
+    },
+    {
+      "question_id": "q02",
+      "product": "Gemini Flash 3.8 High",
+      "total_claims": 5,
+      "unavailable_claims": 0,
+      "citation_existence_rate": 1.0,
+      "claim_support_rate": 1.0,
+      "page_accuracy_rate": 0.0,
+      "agreement_rate": null,
+      "arbiter_calls": 0,
+      "claim_checks": [
+        {
+          "claim_text": "Evaluating Retrieval-Augmented Generation (RAG) systems requires assessing both the retrieval and generation stages without relying solely on static ground-truth answers",
+          "source_arxiv_id": "2309.15217",
+          "claimed_page": 2,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": true,
+          "supported_on_other_page": 1
+        },
+        {
+          "claim_text": "The Ragas framework establishes an automated approach by prompting language models to decompose outputs and calculate reference-free metrics such as faithfulness, answer relevance, and context relevance",
+          "source_arxiv_id": "2309.15217",
+          "claimed_page": 2,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": true,
+          "supported_on_other_page": 5
+        },
+        {
+          "claim_text": "To improve evaluation reliability beyond heuristic prompting, the ARES system fine-tunes domain-specific LLM judges and incorporates prediction-powered inference to provide statistical confidence intervals over system rankings",
+          "source_arxiv_id": "2311.09476",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": true,
+          "supported_on_other_page": 2
+        },
+        {
+          "claim_text": "Moving beyond coarse response-level scoring, RAGChecker introduces claim-level entailment checking to conduct fine-grained diagnostic evaluations across both the retriever and generator modules",
+          "source_arxiv_id": "2408.08067",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": true,
+          "supported_on_other_page": 2
+        },
+        {
+          "claim_text": "Furthermore, recent methodologies like ConsJudge address inherent evaluator biases by leveraging LLM judge consistency across multiple evaluation aspects to select more accurate and aligned judgment models",
+          "source_arxiv_id": "2502.18817",
+          "claimed_page": 2,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": true,
+          "supported_on_other_page": 8
+        }
+      ]
+    },
+    {
+      "question_id": "q03",
+      "product": "Gemini Flash 3.8 High",
+      "total_claims": 6,
+      "unavailable_claims": 0,
+      "citation_existence_rate": 1.0,
+      "claim_support_rate": 0.667,
+      "page_accuracy_rate": 0.333,
+      "agreement_rate": null,
+      "arbiter_calls": 0,
+      "claim_checks": [
+        {
+          "claim_text": "Autonomous agents driven by large language models (LLMs) face severe security threats from indirect prompt injection, where adversaries embed unvetted instructions inside external retrieved data to hijack execution flow",
+          "source_arxiv_id": "2302.12173",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": true,
+          "supported_on_other_page": 2
+        },
+        {
+          "claim_text": "Because standard agent architectures conflate instructional commands with passive contextual data, models struggle to recognize instruction provenance across environment interactions",
+          "source_arxiv_id": "2312.14197",
+          "claimed_page": 2,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": false
+        },
+        {
+          "claim_text": "Empirical evaluations on tool-integrated agent benchmarks demonstrate that advanced commercial and open-weight models frequently execute unauthorized downstream actions when triggered by poisoned tool returns",
+          "source_arxiv_id": "2403.02691",
+          "claimed_page": 2,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "To counter this vulnerability, input transformation techniques such as spotlighting use structured delimiting and data marking to emphasize content provenance and suppress embedded commands",
+          "source_arxiv_id": "2403.14720",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": true,
+          "supported_on_other_page": 5
+        },
+        {
+          "claim_text": "Complementary runtime frameworks introduce intermediate security layers, including external prompt-injection detectors and tool filtering, to inspect outputs and restrict access to unauthorized APIs",
+          "source_arxiv_id": "2406.13352",
+          "claimed_page": 8,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "However, dynamic benchmarks reveal that while isolated guardrails substantially lower attack success rates, maintaining robust security without sacrificing benign task utility remains an open challenge against adaptive adversaries",
+          "source_arxiv_id": "2406.13352",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": false
+        }
+      ]
+    },
+    {
+      "question_id": "q04",
+      "product": "Gemini Flash 3.8 High",
+      "total_claims": 6,
+      "unavailable_claims": 0,
+      "citation_existence_rate": 1.0,
+      "claim_support_rate": 0.167,
+      "page_accuracy_rate": 0.0,
+      "agreement_rate": null,
+      "arbiter_calls": 0,
+      "claim_checks": [
+        {
+          "claim_text": "Modern multi-agent architectures increasingly leverage graph-based orchestration to address complex reasoning problems by decomposing monolithic workflows into modular, state-aware processing units",
+          "source_arxiv_id": "2509.25693",
+          "claimed_page": 2,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": false
+        },
+        {
+          "claim_text": "Unlike rigid static pipelines, graph-based frameworks such as LangGraph represent individual agents and specialized tools as nodes while directing control flow through state-dependent edges, allowing for dynamic branching, iterative refinement, and runtime adaptation",
+          "source_arxiv_id": "2509.25693",
+          "claimed_page": 2,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": true,
+          "supported_on_other_page": 3
+        },
+        {
+          "claim_text": "In complex reasoning tasks, coordinating agents through cyclical feedback loops and structured state persistence significantly enhances tool invocation accuracy and reduces error propagation compared to unconstrained conversational architectures",
+          "source_arxiv_id": "2411.18241",
+          "claimed_page": 2,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": false
+        },
+        {
+          "claim_text": "Furthermore, integrating explicit graph schemas with supervisory orchestrators enables dynamic role delegation and robust intermediate context management across extended reasoning trajectories",
+          "source_arxiv_id": "2509.25693",
+          "claimed_page": 2,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": false
+        },
+        {
+          "claim_text": "By constraining agent interactions through inspectable graph topologies and shared memory states, systems can systematically prevent infinite loops and improve fault tolerance during complex multi-step inference",
+          "source_arxiv_id": "2411.18241",
+          "claimed_page": 2,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": false
+        },
+        {
+          "claim_text": "Comparative benchmarking across multi-agent platforms demonstrates that graph-structured routing and centralized state sharing also provide notable efficiency advantages, maintaining manageable computational costs during multi-turn orchestration",
+          "source_arxiv_id": "2504.18373",
+          "claimed_page": 5,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": false
+        }
+      ]
+    },
+    {
+      "question_id": "q05",
+      "product": "Gemini Flash 3.8 High",
+      "total_claims": 5,
+      "unavailable_claims": 0,
+      "citation_existence_rate": 1.0,
+      "claim_support_rate": 1.0,
+      "page_accuracy_rate": 0.8,
+      "agreement_rate": null,
+      "arbiter_calls": 0,
+      "claim_checks": [
+        {
+          "claim_text": "Self-correction and automated feedback mechanisms have emerged as vital paradigms enabling large language models to iteratively evaluate and refine their outputs without continuous human intervention",
+          "source_arxiv_id": "2308.03188",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "The Self-Refine framework operationalizes this concept by employing the same underlying language model to generate feedback on its own initial draft and subsequently refine the text through multi-turn iteration",
+          "source_arxiv_id": "2303.17651",
+          "claimed_page": 2,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "Extending iterative refinement to autonomous agents, the Reflexion architecture utilizes verbal reinforcement learning by storing linguistic evaluative reflections in an episodic memory buffer across successive attempts",
+          "source_arxiv_id": "2303.11366",
+          "claimed_page": 2,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "To mitigate the hallucination and unreliability inherent in purely internal self-assessment, the CRITIC framework introduces tool-interactive critiquing where models verify outputs against external sources such as web search engines and code interpreters before revising",
+          "source_arxiv_id": "2305.11738",
+          "claimed_page": 2,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "Despite these advancements, rigorous evaluations demonstrate that models struggle with intrinsic self-correction on complex reasoning tasks in the absence of external ground-truth signals, frequently degrading performance by revising originally correct solutions into incorrect ones",
+          "source_arxiv_id": "2310.01798",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": true,
+          "supported_on_other_page": 4
+        }
+      ]
+    },
+    {
+      "question_id": "q06",
+      "product": "Gemini Flash 3.8 High",
+      "total_claims": 5,
+      "unavailable_claims": 0,
+      "citation_existence_rate": 1.0,
+      "claim_support_rate": 1.0,
+      "page_accuracy_rate": 0.2,
+      "agreement_rate": null,
+      "arbiter_calls": 0,
+      "claim_checks": [
+        {
+          "claim_text": "Traditional retrieval-augmented generation relies on dense semantic vector search over text chunks, which frequently fails to answer global sensemaking questions that require synthesizing insights across an entire document corpus",
+          "source_arxiv_id": "2404.16130",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": true,
+          "supported_on_other_page": 2
+        },
+        {
+          "claim_text": "Unlike standard semantic search that retrieves text purely based on surface embedding similarity, GraphRAG structures external document knowledge into interconnected nodes, edges, and communities to preserve relational context",
+          "source_arxiv_id": "2408.08921",
+          "claimed_page": 2,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "Standard vector retrieval also struggles in multi-hop question answering scenarios where associative chains between disparate passages must be discovered and traversed",
+          "source_arxiv_id": "2405.14831",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": true,
+          "supported_on_other_page": 2
+        },
+        {
+          "claim_text": "Empirical comparisons demonstrate that hierarchical community-based retrieval significantly outperforms baseline vector search in both response comprehensiveness and diversity on corpus-wide queries",
+          "source_arxiv_id": "2404.16130",
+          "claimed_page": 7,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": true,
+          "supported_on_other_page": 12
+        },
+        {
+          "claim_text": "Furthermore, dual-level graph indexing that jointly captures entity-level facts and macro-level themes allows graph-based retrieval to consistently surpass naive chunk-based vector matching across varied knowledge domains",
+          "source_arxiv_id": "2410.05779",
+          "claimed_page": 5,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": true,
+          "supported_on_other_page": 7
+        }
+      ]
+    },
+    {
+      "question_id": "q07",
+      "product": "Gemini Flash 3.8 High",
+      "total_claims": 7,
+      "unavailable_claims": 0,
+      "citation_existence_rate": 1.0,
+      "claim_support_rate": 0.714,
+      "page_accuracy_rate": 0.571,
+      "agreement_rate": null,
+      "arbiter_calls": 0,
+      "claim_checks": [
+        {
+          "claim_text": "Recent research addresses the significant inference overhead of frontier models by orchestrating queries across heterogeneous model tiers using cascades and dynamic routers",
+          "source_arxiv_id": "2305.05176",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "In cascaded architectures such as FrugalGPT, an adaptive router forwards incoming requests to cheaper models first and only falls back to more expensive services if generation confidence falls below a threshold",
+          "source_arxiv_id": "2305.05176",
+          "claimed_page": 5,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "To prevent multi-round cascade latency, preference-based routers such as RouteLLM use predictive scoring heads to dispatch queries directly between cheap and frontier models according to an explicit cost-quality threshold",
+          "source_arxiv_id": "2406.18665",
+          "claimed_page": 2,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": false
+        },
+        {
+          "claim_text": "Beyond model selection, scaling tool-augmented agents to massive API libraries requires cost-effective retrieval and routing mechanisms to avoid stuffing thousands of parameter schemas into context windows",
+          "source_arxiv_id": "2307.16789",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": false
+        },
+        {
+          "claim_text": "Integrating neural retrievers into tool frameworks like ToolLLM allows agents to select only relevant API definitions prior to execution, mitigating unnecessary token expenditure",
+          "source_arxiv_id": "2307.16789",
+          "claimed_page": 3,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "Furthermore, pairing retriever-aware models like Gorilla with document search allows language models to invoke accurate API calls while minimizing parameter hallucination and call volume",
+          "source_arxiv_id": "2305.15334",
+          "claimed_page": 2,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": true,
+          "supported_on_other_page": 9
+        },
+        {
+          "claim_text": "Finally, recent agent benchmarks incorporate unified cost functions accounting for both token consumption and external API invocation fees to optimize the Pareto frontier under hard execution budgets",
+          "source_arxiv_id": "2511.17006",
+          "claimed_page": 2,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        }
+      ]
+    },
+    {
+      "question_id": "q08",
+      "product": "Gemini Flash 3.8 High",
+      "total_claims": 6,
+      "unavailable_claims": 0,
+      "citation_existence_rate": 1.0,
+      "claim_support_rate": 0.667,
+      "page_accuracy_rate": 0.167,
+      "agreement_rate": null,
+      "arbiter_calls": 0,
+      "claim_checks": [
+        {
+          "claim_text": "Lifelong learning in large language model based agents relies on dedicated memory architectures to continuously accumulate, retain, and reuse knowledge across evolving tasks while mitigating catastrophic forgetting",
+          "source_arxiv_id": "2501.07278",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": true,
+          "supported_on_other_page": 8
+        },
+        {
+          "claim_text": "To support coherent long-term behaviors, early generative agent architectures maintain an extensive memory stream of chronological observations retrieved through a combined score of recency, importance, and relevance",
+          "source_arxiv_id": "2304.03442",
+          "claimed_page": 4,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": true,
+          "supported_on_other_page": 2
+        },
+        {
+          "claim_text": "Beyond raw event logging, architectures like MemoryBank incorporate biologically inspired retention mechanisms grounded in the Ebbinghaus forgetting curve to update memory strength and discard obsolete details over time",
+          "source_arxiv_id": "2305.10250",
+          "claimed_page": 3,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "To overcome finite context windows during indefinite deployment, hierarchical operating-system frameworks partition memory into active working context and persistent external recall storage managed through autonomous function calls",
+          "source_arxiv_id": "2310.08560",
+          "claimed_page": 2,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": true,
+          "supported_on_other_page": 3
+        },
+        {
+          "claim_text": "In open-ended embodied environments, lifelong learning agents construct persistent procedural memories by indexing newly synthesized and verified executable code within a vector database skill library",
+          "source_arxiv_id": "2305.16291",
+          "claimed_page": 2,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": false
+        },
+        {
+          "claim_text": "Complementing procedural and episodic stores, verbal reflection architectures maintain episodic self-evaluations that record natural language feedback from past execution failures to iteratively guide subsequent decision cycles",
+          "source_arxiv_id": "2303.11366",
+          "claimed_page": 2,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": false
+        }
+      ]
+    },
+    {
+      "question_id": "q09",
+      "product": "Gemini Flash 3.8 High",
+      "total_claims": 6,
+      "unavailable_claims": 0,
+      "citation_existence_rate": 1.0,
+      "claim_support_rate": 1.0,
+      "page_accuracy_rate": 0.667,
+      "agreement_rate": null,
+      "arbiter_calls": 0,
+      "claim_checks": [
+        {
+          "claim_text": "Automated red teaming of large language models emerged prominently with gradient-based optimization methods that search for adversarial suffixes capable of bypassing model alignment safeguards",
+          "source_arxiv_id": "2307.15043",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "To address practical black-box settings where model weights are inaccessible, Prompt Automatic Iterative Refinement (PAIR) uses an attacker language model to autonomously query and refine semantic jailbreak prompts",
+          "source_arxiv_id": "2310.08419",
+          "claimed_page": 2,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": true,
+          "supported_on_other_page": 1
+        },
+        {
+          "claim_text": "Expanding upon single-stream prompt refinement, Tree of Attacks with Pruning (TAP) organizes the attack space into a branching tree search that systematically prunes unpromising candidates",
+          "source_arxiv_id": "2312.02119",
+          "claimed_page": 2,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": true,
+          "supported_on_other_page": 6
+        },
+        {
+          "claim_text": "On the defensive front, randomized input perturbation strategies such as SmoothLLM mitigate adversarial exploits by detecting and aggregating responses across multiple perturbed copies of an incoming prompt",
+          "source_arxiv_id": "2310.03684",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "Complementing perturbation defenses, specialized moderation models like Llama Guard act as classifier layers designed to detect policy-violating prompts and outputs directly",
+          "source_arxiv_id": "2312.06674",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "To rigorously benchmark these adversarial attacks and safety defenses, standardized evaluation suites such as HarmBench provide automated pipelines and taxonomies to quantify red teaming efficacy and robust refusal performance",
+          "source_arxiv_id": "2402.04249",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        }
+      ]
+    },
+    {
+      "question_id": "q10",
+      "product": "Gemini Flash 3.8 High",
+      "total_claims": 6,
+      "unavailable_claims": 0,
+      "citation_existence_rate": 1.0,
+      "claim_support_rate": 0.5,
+      "page_accuracy_rate": 0.333,
+      "agreement_rate": null,
+      "arbiter_calls": 0,
+      "claim_checks": [
+        {
+          "claim_text": "Scientific research papers are inherently multimodal artifacts where vital experimental findings, data distributions, and scientific workflows are concentrated within complex tables and figures",
+          "source_arxiv_id": "2411.04075",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "Conventional retrieval-augmented generation systems struggle to process such literature because standard optical character recognition and text-chunking pipelines discard essential spatial hierarchies, graphical structures, and layout geometry",
+          "source_arxiv_id": "2407.01449",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": true,
+          "supported_on_other_page": 5
+        },
+        {
+          "claim_text": "To overcome these limitations, vision-language retrieval models embed full page screenshots directly into multi-vector representations, utilizing late-interaction operators to preserve fine-grained alignments between textual queries and visual components like charts or table cells",
+          "source_arxiv_id": "2407.01449",
+          "claimed_page": 4,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": false
+        },
+        {
+          "claim_text": "Comprehensive multimodal RAG frameworks systematically ingest heterogeneous modalities by parsing, indexing, and jointly reasoning over interleaved passages, tabular data, and visual graphics",
+          "source_arxiv_id": "2510.03663",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": false
+        },
+        {
+          "claim_text": "Empirical evaluations demonstrate that decomposing documents into dedicated textual and visual representations prior to multimodal fusion yields substantially higher retrieval precision and answer faithfulness than text-only baselines",
+          "source_arxiv_id": "2510.03663",
+          "claimed_page": 2,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "Finally, recent taxonomies emphasize that reliable scientific document understanding requires bridging the gap between dense visual representation and structured evidence synthesis across multi-page diagrams and data tables",
+          "source_arxiv_id": "2510.15253",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": false
+        }
+      ]
+    },
+    {
+      "question_id": "q01",
+      "product": "Kimi K3.1 Pro",
+      "total_claims": 7,
+      "unavailable_claims": 0,
+      "citation_existence_rate": 1.0,
+      "claim_support_rate": 1.0,
+      "page_accuracy_rate": 1.0,
+      "agreement_rate": null,
+      "arbiter_calls": 0,
+      "claim_checks": [
+        {
+          "claim_text": "Mitigating hallucination in LLM-based scientific literature review is crucial because ungrounded models can fabricate references; in OpenScholar’s experiments, GPT-4 produced fabricated citations in 78–90% of cases when asked to cite recent literature",
+          "source_arxiv_id": "2411.14199",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "Retrieval-augmented generation addresses this failure by grounding answers in external documents, and PaperQA applies it to full-text scientific articles while assessing the relevance of sources and passages",
+          "source_arxiv_id": "2312.07559",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "PaperQA2 strengthens this pipeline through iterative search, LLM reranking, contextual summarization, and answer generation from top-ranked evidence summaries, reducing the chance that irrelevant retrieved passages shape the review",
+          "source_arxiv_id": "2409.13740",
+          "claimed_page": 3,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "Empirically, PaperQA reported no hallucinated citations among 237 references in its evaluation, although the authors note that citing an inaccessible secondary source could still introduce hallucination",
+          "source_arxiv_id": "2312.07559",
+          "claimed_page": 8,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "Beyond retrieval, Chain-of-Verification reduces hallucination by drafting a response, generating fact-checking questions, answering them independently, and producing a revised final answer",
+          "source_arxiv_id": "2309.11495",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "SelfCheckGPT offers a complementary black-box detection method that samples multiple responses and identifies likely hallucinations through inconsistency, without requiring an external database",
+          "source_arxiv_id": "2303.08896",
+          "claimed_page": 2,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "Finally, reliable review systems should be evaluated for both citation recall, measuring whether statements are supported by cited passages, and citation precision, identifying irrelevant citations, rather than for reference existence alone",
+          "source_arxiv_id": "2305.14627",
+          "claimed_page": 4,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        }
+      ]
+    },
+    {
+      "question_id": "q02",
+      "product": "Kimi K3.1 Pro",
+      "total_claims": 7,
+      "unavailable_claims": 0,
+      "citation_existence_rate": 1.0,
+      "claim_support_rate": 1.0,
+      "page_accuracy_rate": 0.714,
+      "agreement_rate": null,
+      "arbiter_calls": 0,
+      "claim_checks": [
+        {
+          "claim_text": "LLM-as-a-judge provides a scalable and explainable approximation to costly human evaluation, with strong judges such as GPT-4 achieving over 80% agreement with human preferences on MT-Bench and Chatbot Arena",
+          "source_arxiv_id": "2306.05685",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": true,
+          "supported_on_other_page": 3
+        },
+        {
+          "claim_text": "RAG evaluation is especially challenging because these systems combine retrieval and generation components while relying on dynamic knowledge sources, motivating multidimensional metrics such as relevance, accuracy, and faithfulness",
+          "source_arxiv_id": "2405.07437",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "RAGAS addresses this challenge through reference-free metrics that assess whether retrieved passages are relevant and focused, whether the generator uses them faithfully, and whether the resulting response is high quality, without requiring ground-truth human annotations",
+          "source_arxiv_id": "2309.15217",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "ARES instead fine-tunes lightweight language-model judges on synthetic data to score context relevance, answer faithfulness, and answer relevance, while using a small human-annotated dataset for prediction-powered inference to mitigate prediction errors",
+          "source_arxiv_id": "2311.09476",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "Moving beyond response-level scoring, RAGChecker uses claim-level entailment checking to produce diagnostic metrics for both retrieval and generation, and its meta-evaluation reports stronger correlations with human judgments than competing metrics",
+          "source_arxiv_id": "2408.08067",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "However, LLM judges are not neutral measurement instruments: GPT-4 and Llama 2 exhibit nontrivial self-recognition, and fine-tuning experiments reveal a linear correlation between self-recognition and self-preference bias",
+          "source_arxiv_id": "2404.13076",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": true,
+          "supported_on_other_page": 6
+        },
+        {
+          "claim_text": "Consequently, research on reliable LLM-as-a-judge frameworks emphasizes consistency, bias mitigation, adaptation to diverse assessment scenarios, and explicit evaluation of evaluator reliability",
+          "source_arxiv_id": "2411.15594",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        }
+      ]
+    },
+    {
+      "question_id": "q03",
+      "product": "Kimi K3.1 Pro",
+      "total_claims": 7,
+      "unavailable_claims": 0,
+      "citation_existence_rate": 1.0,
+      "claim_support_rate": 1.0,
+      "page_accuracy_rate": 0.714,
+      "agreement_rate": null,
+      "arbiter_calls": 0,
+      "claim_checks": [
+        {
+          "claim_text": "Indirect prompt injection occurs when LLM-integrated agents retrieve attacker-controlled instructions embedded in external data, blurring the boundary between data and instructions and enabling remote control, data theft, and unauthorized API calls",
+          "source_arxiv_id": "2302.12173",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "AgentDojo provides an extensible benchmark comprising 97 realistic tasks and 629 security test cases for evaluating prompt-injection attacks and defenses in tool-using agents",
+          "source_arxiv_id": "2406.13352",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "Model-level defenses such as StruQ separate prompts from data and fine-tune LLMs to follow instructions only in the prompt channel, reducing tested manual attack success rates below 2% while remaining vulnerable to some optimization-based attacks",
+          "source_arxiv_id": "2402.06363",
+          "claimed_page": 2,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": true,
+          "supported_on_other_page": 12
+        },
+        {
+          "claim_text": "IsolateGPT instead isolates third-party applications in constrained execution environments and mediates their interactions through well-defined interfaces, reporting no loss of benchmark functionality and overhead below 30% for three-quarters of tested queries",
+          "source_arxiv_id": "2403.04960",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "CaMeL extracts control and data flows from trusted user queries and enforces capability-based security policies during tool calls, completing 77% of AgentDojo tasks with provable security compared with 84% for an undefended system",
+          "source_arxiv_id": "2503.18813",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "Progent enforces least privilege through deterministic symbolic policies over tool calls and SMT-checked policy updates, reducing attack success on AgentDojo from 39.9% to 1.0% while maintaining utility",
+          "source_arxiv_id": "2504.11703",
+          "claimed_page": 2,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": true,
+          "supported_on_other_page": 8
+        },
+        {
+          "claim_text": "Nevertheless, AgentDojo’s authors caution that significant breakthroughs in distinguishing instructions from data will likely be necessary to resist stronger adaptive attacks",
+          "source_arxiv_id": "2406.13352",
+          "claimed_page": 2,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        }
+      ]
+    },
+    {
+      "question_id": "q04",
+      "product": "Kimi K3.1 Pro",
+      "total_claims": 7,
+      "unavailable_claims": 0,
+      "citation_existence_rate": 1.0,
+      "claim_support_rate": 1.0,
+      "page_accuracy_rate": 1.0,
+      "agreement_rate": null,
+      "arbiter_calls": 0,
+      "claim_checks": [
+        {
+          "claim_text": "Research on LLM-based multi-agent systems frames complex reasoning as coordinated task distribution, knowledge sharing, and subtask execution among specialized agents pursuing shared objectives",
+          "source_arxiv_id": "2501.06322",
+          "claimed_page": 2,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "Within this landscape, LangGraph supports stateful multi-actor workflows with fine-grained state control, cycles, branching, persistence, and human-in-the-loop intervention",
+          "source_arxiv_id": "2503.13415",
+          "claimed_page": 41,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "Wang and Duan’s machine-translation implementation illustrates this abstraction concretely: states, nodes, and edges define the workflow, while an intent agent routes inputs to specialized language agents",
+          "source_arxiv_id": "2412.03801",
+          "claimed_page": 7,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "For complex and ambiguous problems, Rasal and Hauer’s orchestration approach decomposes tasks into manageable subproblems, assigns them to specialized LLM agents or non-LLM functions for parallel resolution, and synthesizes the outputs into a comprehensive answer",
+          "source_arxiv_id": "2402.16713",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "Complementary work by Du et al. shows that repeated proposal, critique, and revision across debating model instances improves mathematical and strategic reasoning as well as factual validity",
+          "source_arxiv_id": "2305.14325",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "RECONCILE extends consensus-based collaboration through diverse models, multiple discussion rounds, and confidence-weighted voting, reporting gains of up to 11.4% over prior single-agent and multi-agent baselines across seven benchmarks",
+          "source_arxiv_id": "2309.13007",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "These findings suggest that LangGraph implementations should combine graph-based orchestration with explicit output validation, because multi-agent coordination increases complexity and erroneous agent outputs can cascade into compounding mistakes",
+          "source_arxiv_id": "2501.06322",
+          "claimed_page": 6,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        }
+      ]
+    },
+    {
+      "question_id": "q05",
+      "product": "Kimi K3.1 Pro",
+      "total_claims": 5,
+      "unavailable_claims": 0,
+      "citation_existence_rate": 1.0,
+      "claim_support_rate": 1.0,
+      "page_accuracy_rate": 1.0,
+      "agreement_rate": null,
+      "arbiter_calls": 0,
+      "claim_checks": [
+        {
+          "claim_text": "ReAct established an early foundation for agentic self-correction by interleaving reasoning traces with task-specific actions, enabling agents to update plans, handle exceptions, and gather external information during execution",
+          "source_arxiv_id": "2210.03629",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "Reflexion extended this approach across trials by converting task feedback into verbal reflections stored in episodic memory, improving subsequent decision-making without updating model weights",
+          "source_arxiv_id": "2303.11366",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "Self-Refine demonstrated a training-free alternative in which the same language model generates an output, critiques it, and iteratively revises it, producing improvements across seven diverse tasks",
+          "source_arxiv_id": "2303.17651",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "CRITIC highlighted the limitations of purely internal critique by using external tools to validate and progressively amend outputs, finding that self-correction without external feedback can yield modest gains or even degrade performance",
+          "source_arxiv_id": "2305.11738",
+          "claimed_page": 2,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "Tree of Thoughts complements output-level revision with deliberate search over intermediate thoughts, using language-model self-evaluation to select reasoning paths and look ahead or backtrack when necessary",
+          "source_arxiv_id": "2305.10601",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        }
+      ]
+    },
+    {
+      "question_id": "q06",
+      "product": "Kimi K3.1 Pro",
+      "total_claims": 7,
+      "unavailable_claims": 0,
+      "citation_existence_rate": 1.0,
+      "claim_support_rate": 0.857,
+      "page_accuracy_rate": 0.714,
+      "agreement_rate": null,
+      "arbiter_calls": 0,
+      "claim_checks": [
+        {
+          "claim_text": "Standard semantic-search RAG segments documents into chunks, embeds chunks and queries in a shared vector space, and supplies the most similar chunks to the answer generator",
+          "source_arxiv_id": "2502.11371",
+          "claimed_page": 3,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "This approach works well when answers are localized in a few passages, but it struggles with corpus-wide sensemaking questions that require synthesizing connections across the entire document collection",
+          "source_arxiv_id": "2404.16130",
+          "claimed_page": 2,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "The original GraphRAG design instead constructs an entity–relationship knowledge graph, partitions it into hierarchical communities, generates community summaries, and combines partial answers through map-reduce processing",
+          "source_arxiv_id": "2404.16130",
+          "claimed_page": 2,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "For global sensemaking questions over million-token-scale corpora, its authors report substantial improvements in answer comprehensiveness and diversity over conventional RAG",
+          "source_arxiv_id": "2404.16130",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "However, a broader controlled evaluation finds that standard RAG excels on detailed single-hop queries, whereas HippoRAG2 and local community-based GraphRAG perform best on the tested multi-hop benchmarks",
+          "source_arxiv_id": "2502.11371",
+          "claimed_page": 4,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": false
+        },
+        {
+          "claim_text": "The same study cautions that global community search can discard fine-grained evidence, while incomplete knowledge graphs may omit answer-critical entities and relations",
+          "source_arxiv_id": "2502.11371",
+          "claimed_page": 4,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "These findings motivate query-dependent selection or integration of both approaches rather than treating GraphRAG as a universal replacement, with graph-construction cost, noise, and system efficiency included in the design trade-off",
+          "source_arxiv_id": "2502.11371",
+          "claimed_page": 8,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": true,
+          "supported_on_other_page": 2
+        }
+      ]
+    },
+    {
+      "question_id": "q07",
+      "product": "Kimi K3.1 Pro",
+      "total_claims": 7,
+      "unavailable_claims": 0,
+      "citation_existence_rate": 1.0,
+      "claim_support_rate": 1.0,
+      "page_accuracy_rate": 0.714,
+      "agreement_rate": null,
+      "arbiter_calls": 0,
+      "claim_checks": [
+        {
+          "claim_text": "Gorilla established retrieval-augmented API selection as a way to improve API-call accuracy, adapt to documentation changes, and reduce hallucination",
+          "source_arxiv_id": "2305.15334",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": true,
+          "supported_on_other_page": 8
+        },
+        {
+          "claim_text": "ToolLLM extended this line to 16,464 real-world RESTful APIs, pairing a neural API retriever with depth-first search-based decision trees for complex, multi-tool instructions",
+          "source_arxiv_id": "2307.16789",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "For cost reduction at the tool layer, LATM assigns one-time tool creation to GPT-4 and repeated tool use to GPT-3.5, reporting GPT-4-level performance at significantly lower inference cost",
+          "source_arxiv_id": "2305.17126",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "EcoAssistant combines iterative code execution, cheaper-to-stronger LLM escalation, and retrieval of successful past solutions for code-driven API queries, exceeding GPT-4’s success rate by 10 points while using less than half its cost",
+          "source_arxiv_id": "2310.03046",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "At the model-routing layer, FrugalGPT learns query-specific LLM cascades and reports up to 98% cost reduction while matching the best individual model, or a 4% accuracy improvement over GPT-4 at equal cost",
+          "source_arxiv_id": "2305.05176",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "RouteLLM offers a complementary approach, training on human preference data to route queries between stronger and weaker LLMs and achieving over twofold cost savings without sacrificing response quality",
+          "source_arxiv_id": "2406.18665",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "Finally, BATS makes tool-call budgets explicit and jointly accounts for token and tool consumption, showing that budget-aware planning and verification improve the cost–performance frontier rather than merely increasing tool calls",
+          "source_arxiv_id": "2511.17006",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": true,
+          "supported_on_other_page": 2
+        }
+      ]
+    },
+    {
+      "question_id": "q08",
+      "product": "Kimi K3.1 Pro",
+      "total_claims": 6,
+      "unavailable_claims": 0,
+      "citation_existence_rate": 1.0,
+      "claim_support_rate": 1.0,
+      "page_accuracy_rate": 0.833,
+      "agreement_rate": null,
+      "arbiter_calls": 0,
+      "claim_checks": [
+        {
+          "claim_text": "CoALA organizes agent memory into short-term working memory and long-term episodic, semantic, and procedural stores, providing a useful taxonomy for lifelong-agent design",
+          "source_arxiv_id": "2309.02427",
+          "claimed_page": 9,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "Generative Agents implements episodic retention as a natural-language memory stream, combining recency, importance, and relevance for retrieval while reflection synthesizes experiences into higher-level inferences",
+          "source_arxiv_id": "2304.03442",
+          "claimed_page": 2,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": true,
+          "supported_on_other_page": 8
+        },
+        {
+          "claim_text": "MemoryBank complements retrieval with an Ebbinghaus-inspired updating mechanism that forgets or reinforces memories according to elapsed time and significance, supporting adaptation during sustained interactions",
+          "source_arxiv_id": "2305.10250",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "MemGPT instead adopts an operating-system analogy, using function calls to page information between a bounded main context and external storage",
+          "source_arxiv_id": "2310.08560",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "Whereas these systems emphasize knowledge retention, Voyager demonstrates procedural lifelong memory through an ever-growing library of executable skills whose compositional reuse alleviates catastrophic forgetting and supports transfer to new Minecraft worlds",
+          "source_arxiv_id": "2305.16291",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "A-MEM further makes memory organization adaptive by constructing structured notes, generating links to related memories, and updating existing representations as new experiences arrive, rather than relying on predetermined memory operations",
+          "source_arxiv_id": "2502.12110",
+          "claimed_page": 2,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        }
+      ]
+    },
+    {
+      "question_id": "q09",
+      "product": "Kimi K3.1 Pro",
+      "total_claims": 7,
+      "unavailable_claims": 0,
+      "citation_existence_rate": 1.0,
+      "claim_support_rate": 1.0,
+      "page_accuracy_rate": 0.857,
+      "agreement_rate": null,
+      "arbiter_calls": 0,
+      "claim_checks": [
+        {
+          "claim_text": "Early automated red teaming moved beyond hand-written tests by using language models to generate cases and classifiers to identify failures, uncovering tens of thousands of offensive replies from a 280B-parameter chatbot",
+          "source_arxiv_id": "2202.03286",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "GPTFuzzer subsequently adapted software fuzzing to black-box red teaming by mutating human-written seed templates, selecting promising variants, and employing a judgment model to assess jailbreak success",
+          "source_arxiv_id": "2309.10253",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "PAIR introduced iterative attacker–target interaction, enabling an attacker LLM to refine semantic jailbreaks without human intervention and often succeed within twenty target queries",
+          "source_arxiv_id": "2310.08419",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "TAP extended this iterative paradigm with tree-based exploration and evaluator-guided pruning, reporting jailbreaks for more than 80% of tested prompts against models including GPT-4-Turbo and GPT-4o",
+          "source_arxiv_id": "2312.02119",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "AutoDAN complicated detection by using a hierarchical genetic algorithm to generate semantically meaningful jailbreak prompts capable of bypassing perplexity-based defenses",
+          "source_arxiv_id": "2310.04451",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "On the defensive side, JailGuard detects jailbreak and hijacking attacks across text and image modalities by mutating untrusted inputs and measuring discrepancies among the resulting model responses",
+          "source_arxiv_id": "2312.10766",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "In contrast, GradSafe identifies jailbreak prompts through similar loss-gradient patterns in safety-critical parameters when prompts are paired with compliance responses, achieving detection on Llama-2 without further training",
+          "source_arxiv_id": "2402.13494",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": true,
+          "supported_on_other_page": 9
+        }
+      ]
+    },
+    {
+      "question_id": "q10",
+      "product": "Kimi K3.1 Pro",
+      "total_claims": 6,
+      "unavailable_claims": 0,
+      "citation_existence_rate": 1.0,
+      "claim_support_rate": 0.667,
+      "page_accuracy_rate": 0.667,
+      "agreement_rate": null,
+      "arbiter_calls": 0,
+      "claim_checks": [
+        {
+          "claim_text": "Scientific-document RAG must jointly reason over prose, figures, and tables; SPIQA formalizes this challenge with 270K questions and a chain-of-thought evaluation using in-context retrieval over computer-science papers",
+          "source_arxiv_id": "2407.09413",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "One major design avoids brittle text extraction: ColPali embeds document-page images into multi-vector representations and applies late-interaction matching, outperforming text-centric retrieval pipelines on ViDoRe",
+          "source_arxiv_id": "2407.01449",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "VisRAG extends this vision-centric approach to end-to-end generation by retrieving VLM-embedded document images for a VLM generator, reporting 20–40% end-to-end gains over traditional text-based RAG",
+          "source_arxiv_id": "2410.10594",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": false
+        },
+        {
+          "claim_text": "For evidence distributed across pages and documents, M3DocRAG combines multimodal retrieval with a multimodal language model to support open- and closed-domain, single- and multi-hop question answering while preserving visual information",
+          "source_arxiv_id": "2411.04952",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": false
+        },
+        {
+          "claim_text": "An alternative scientific-document pipeline converts tables and figures into VLM-generated textual summaries, then combines semantic and lexical retrieval through reciprocal-rank fusion and cross-encoder reranking, reporting a 157% retrieval-quality improvement over naive RAG with 50 ms of additional latency",
+          "source_arxiv_id": "2607.24799",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "Nevertheless, MMDocRAG’s 4,055 expert-annotated question–answer pairs and evaluation of 60 language or vision-language models with 14 retrieval systems reveal persistent difficulties in multimodal evidence retrieval, selection, and integration, making reliable evidence grounding a central open problem",
+          "source_arxiv_id": "2505.16470",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        }
+      ]
+    },
+    {
+      "question_id": "q01",
+      "product": "GPT 6.1 Sol Pro (агент polza, web-поиск: да)",
+      "total_claims": 5,
+      "unavailable_claims": 0,
+      "citation_existence_rate": 1.0,
+      "claim_support_rate": 0.8,
+      "page_accuracy_rate": 0.8,
+      "agreement_rate": null,
+      "arbiter_calls": 0,
+      "claim_checks": [
+        {
+          "claim_text": "Retrieval grounding is a central strategy for mitigating hallucination in LLM-based scientific literature reviews: LitLLM retrieves and reranks relevant papers before generating a related-work section conditioned on those sources",
+          "source_arxiv_id": "2402.01788",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": false
+        },
+        {
+          "claim_text": "Complementing this review-generation approach, PaperQA retrieves full-text scientific articles and assesses source and passage relevance before synthesizing answers, providing an evidence-grounded mechanism for scientific information synthesis",
+          "source_arxiv_id": "2312.07559",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "However, retrieval and citation generation do not guarantee evidential completeness: the ALCE benchmark found that even its best-performing models lacked complete citation support 50% of the time on ELI5",
+          "source_arxiv_id": "2305.14627",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "Addressing errors after generation, Factored Verification evaluates hallucinations in academic-paper summaries and uses factored critiques to guide self-correction, reducing the reported average hallucination count for GPT-4 summaries from 0.84 to 0.46",
+          "source_arxiv_id": "2310.10627",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "These improvements remain partial rather than eliminating hallucinations, underscoring the need for caution when using LLMs to synthesize scientific literature",
+          "source_arxiv_id": "2310.10627",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        }
+      ]
+    },
+    {
+      "question_id": "q02",
+      "product": "GPT 6.1 Sol Pro (агент polza, web-поиск: да)",
+      "total_claims": 5,
+      "unavailable_claims": 0,
+      "citation_existence_rate": 1.0,
+      "claim_support_rate": 1.0,
+      "page_accuracy_rate": 0.8,
+      "agreement_rate": null,
+      "arbiter_calls": 0,
+      "claim_checks": [
+        {
+          "claim_text": "RAGAS advances reference-free evaluation of retrieval-augmented generation by assessing retrieved-context quality, faithful use of evidence, and answer quality without requiring ground-truth human annotations",
+          "source_arxiv_id": "2309.15217",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": true,
+          "supported_on_other_page": 5
+        },
+        {
+          "claim_text": "ARES takes a complementary approach, fine-tuning lightweight language-model judges on synthetic data and using prediction-powered inference with limited human annotations to evaluate context relevance, answer faithfulness, and answer relevance",
+          "source_arxiv_id": "2311.09476",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "Moving toward more diagnostic evaluation, RAGChecker introduces fine-grained metrics for retrieval and generation, reporting stronger correlations with human judgments than competing evaluation metrics",
+          "source_arxiv_id": "2408.08067",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "However, RAGBench challenges assumptions about LLM judges’ superiority: its benchmark and TRACe framework reveal that LLM-based evaluators struggle to compete with a fine-tuned RoBERTa model",
+          "source_arxiv_id": "2407.11005",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "Addressing another reliability concern, ConsJudge targets sensitivity to evaluation prompts by using consistency across judgments to construct preference pairs for direct preference optimization, reporting improved RAG evaluation accuracy",
+          "source_arxiv_id": "2502.18817",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        }
+      ]
+    },
+    {
+      "question_id": "q03",
+      "product": "GPT 6.1 Sol Pro (агент polza, web-поиск: да)",
+      "total_claims": 5,
+      "unavailable_claims": 0,
+      "citation_existence_rate": 1.0,
+      "claim_support_rate": 0.8,
+      "page_accuracy_rate": 0.8,
+      "agreement_rate": null,
+      "arbiter_calls": 0,
+      "claim_checks": [
+        {
+          "claim_text": "Indirect prompt injection threatens autonomous LLM agents when malicious instructions in external tool outputs redirect them from legitimate tasks, motivating AgentDojo’s extensible evaluation framework for attacks, defenses, and agent utility",
+          "source_arxiv_id": "2406.13352",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "Hines and colleagues propose spotlighting, which transforms untrusted inputs to signal their provenance, reporting attack success rates below 2% compared with over 50% without the defense in their experiments",
+          "source_arxiv_id": "2403.14720",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "Complementing input-level defenses, Wallace and colleagues train an instruction hierarchy that teaches models to ignore lower-priority instructions, improving GPT-3.5’s robustness while minimally degrading standard capabilities",
+          "source_arxiv_id": "2404.13208",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": false
+        },
+        {
+          "claim_text": "At execution time, Task Shield checks whether instructions and tool calls contribute to user-specified goals, reporting a 2.07% attack success rate and 69.79% task utility with GPT-4o on AgentDojo",
+          "source_arxiv_id": "2412.16682",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "Moving beyond model-level compliance, CaMeL separates trusted control flow from untrusted data and enforces capability-based policies on tool calls to prevent unauthorized information flows",
+          "source_arxiv_id": "2503.18813",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        }
+      ]
+    },
+    {
+      "question_id": "q04",
+      "product": "GPT 6.1 Sol Pro (агент polza, web-поиск: да)",
+      "total_claims": 5,
+      "unavailable_claims": 0,
+      "citation_existence_rate": 1.0,
+      "claim_support_rate": 0.8,
+      "page_accuracy_rate": 0.6,
+      "agreement_rate": null,
+      "arbiter_calls": 0,
+      "claim_checks": [
+        {
+          "claim_text": "Research on multi-agent collaboration frames complex reasoning in terms of agent roles, interaction structures, strategies, and coordination protocols, providing a conceptual basis for designing LangGraph workflows",
+          "source_arxiv_id": "2501.06322",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": false
+        },
+        {
+          "claim_text": "Focusing specifically on LangGraph, Duan and Wang describe its integration with CrewAI, combining graph-based process control with role assignment and task coordination",
+          "source_arxiv_id": "2411.18241",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": true,
+          "supported_on_other_page": 2
+        },
+        {
+          "claim_text": "Complementing this implementation perspective, CoMM investigates collaborative reasoning through distinct agent roles and reasoning paths, reporting improvements over competitive baselines on college-level science problems",
+          "source_arxiv_id": "2404.17729",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "Although not LangGraph-specific, multi-agent peer review offers a relevant collaboration pattern in which agents independently propose solutions, exchange confidence-rated critiques, and revise their answers",
+          "source_arxiv_id": "2311.08152",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "Its finding that feedback exchange outperforms merely sharing solutions suggests that LangGraph reasoning workflows should explicitly coordinate critique and revision rather than only aggregate agent outputs",
+          "source_arxiv_id": "2311.08152",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        }
+      ]
+    },
+    {
+      "question_id": "q05",
+      "product": "GPT 6.1 Sol Pro (агент polza, web-поиск: да)",
+      "total_claims": 5,
+      "unavailable_claims": 0,
+      "citation_existence_rate": 1.0,
+      "claim_support_rate": 0.8,
+      "page_accuracy_rate": 0.8,
+      "agreement_rate": null,
+      "arbiter_calls": 0,
+      "claim_checks": [
+        {
+          "claim_text": "Self-Refine provides a foundation for self-correcting agentic systems by using a single language model to generate, critique, and iteratively revise outputs without additional training",
+          "source_arxiv_id": "2303.17651",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "Reflexion extends reflection to sequential agent behavior by storing verbal analyses of task feedback in episodic memory, enabling improvements across subsequent trials without updating model weights",
+          "source_arxiv_id": "2303.11366",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "Complementing these approaches, CRITIC grounds revision in interactions with external tools, using their feedback to validate and progressively correct generated outputs",
+          "source_arxiv_id": "2305.11738",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "However, Huang and colleagues find that intrinsic self-correction without external feedback can fail to improve reasoning and sometimes reduces performance, challenging the assumption that reflection alone guarantees greater reliability",
+          "source_arxiv_id": "2310.01798",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": false
+        },
+        {
+          "claim_text": "These findings motivate agent architectures that couple reflection with external verification, consistent with CRITIC’s evidence that tool-derived feedback is important for effective self-improvement",
+          "source_arxiv_id": "2305.11738",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        }
+      ]
+    },
+    {
+      "question_id": "q06",
+      "product": "GPT 6.1 Sol Pro (агент polza, web-поиск: да)",
+      "total_claims": 6,
+      "unavailable_claims": 0,
+      "citation_existence_rate": 1.0,
+      "claim_support_rate": 0.833,
+      "page_accuracy_rate": 0.333,
+      "agreement_rate": null,
+      "arbiter_calls": 0,
+      "claim_checks": [
+        {
+          "claim_text": "Standard semantic-search RAG retrieves query-relevant passages for answer generation, but Edge and colleagues identify corpus-wide thematic questions as a weakness of this approach",
+          "source_arxiv_id": "2404.16130",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": false
+        },
+        {
+          "claim_text": "Their GraphRAG method instead constructs an entity knowledge graph, generates summaries of graph communities, and combines community-level responses into a final answer",
+          "source_arxiv_id": "2404.16130",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": true,
+          "supported_on_other_page": 2
+        },
+        {
+          "claim_text": "On global sensemaking questions over corpora containing approximately one million tokens, GraphRAG produces more comprehensive and diverse answers than a conventional RAG baseline, although this finding concerns global synthesis rather than all document questions",
+          "source_arxiv_id": "2404.16130",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "Complementing this emphasis on summarization, HippoRAG combines knowledge graphs with Personalized PageRank and reports improvements over existing retrieval methods on multi-hop question answering",
+          "source_arxiv_id": "2405.14831",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "However, Han and colleagues emphasize that heterogeneous tasks, datasets, and system configurations complicate general comparisons, motivating a unified evaluation of RAG and GraphRAG for question answering and query-based summarization",
+          "source_arxiv_id": "2502.11371",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": true,
+          "supported_on_other_page": 2
+        },
+        {
+          "claim_text": "Their findings indicate complementary, task-dependent strengths and show that selecting or integrating the two approaches can improve performance, rather than establishing GraphRAG as a universally superior replacement for semantic retrieval",
+          "source_arxiv_id": "2502.11371",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": true,
+          "supported_on_other_page": 4
+        }
+      ]
+    },
+    {
+      "question_id": "q07",
+      "product": "GPT 6.1 Sol Pro (агент polza, web-поиск: да)",
+      "total_claims": 5,
+      "unavailable_claims": 0,
+      "citation_existence_rate": 1.0,
+      "claim_support_rate": 1.0,
+      "page_accuracy_rate": 0.8,
+      "agreement_rate": null,
+      "arbiter_calls": 0,
+      "claim_checks": [
+        {
+          "claim_text": "Toolformer established a self-supervised approach to tool use, teaching language models which APIs to call, when to invoke them, and how to incorporate their outputs using only a handful of demonstrations per API",
+          "source_arxiv_id": "2302.04761",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "Complementing this work on tool selection, Gorilla combined a fine-tuned model with documentation retrieval to improve API-call accuracy, reduce hallucinations, and accommodate changes in API documentation",
+          "source_arxiv_id": "2305.15334",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "Addressing the monetary cost of model APIs, FrugalGPT explored prompt adaptation, model approximation, and model cascades, reporting up to 98% cost reduction while matching the performance of the best individual model in its experiments",
+          "source_arxiv_id": "2305.05176",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "RouteLLM advanced cost-aware routing by training routers on preference data to select between stronger and weaker models, reducing costs by more than twofold in some evaluations without compromising response quality",
+          "source_arxiv_id": "2406.18665",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "Beyond savings on fixed model pairs, RouteLLM demonstrated transfer to different strong and weak models at test time, suggesting that learned routing policies can remain useful as available API options change",
+          "source_arxiv_id": "2406.18665",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": true,
+          "supported_on_other_page": 9
+        }
+      ]
+    },
+    {
+      "question_id": "q08",
+      "product": "GPT 6.1 Sol Pro (агент polza, web-поиск: да)",
+      "total_claims": 6,
+      "unavailable_claims": 0,
+      "citation_existence_rate": 1.0,
+      "claim_support_rate": 1.0,
+      "page_accuracy_rate": 0.5,
+      "agreement_rate": null,
+      "arbiter_calls": 0,
+      "claim_checks": [
+        {
+          "claim_text": "Generative Agents combine natural-language records of experience with higher-level reflections and dynamic retrieval, providing an architecture for using accumulated memories to guide future behavior",
+          "source_arxiv_id": "2304.03442",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": true,
+          "supported_on_other_page": 8
+        },
+        {
+          "claim_text": "MemoryBank adds selective retention through an updating mechanism inspired by the Ebbinghaus forgetting curve, allowing memories to be forgotten or reinforced according to elapsed time and significance",
+          "source_arxiv_id": "2305.10250",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "Addressing context-window constraints, MemGPT introduces operating-system-inspired memory tiers and virtual context management to support persistent, multi-session interactions",
+          "source_arxiv_id": "2310.08560",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": true,
+          "supported_on_other_page": 2
+        },
+        {
+          "claim_text": "Complementing these storage architectures, Reflexion supports learning from experience without weight updates by retaining linguistic feedback in an episodic memory buffer for subsequent trials",
+          "source_arxiv_id": "2303.11366",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "A-MEM extends memory organization through interconnected notes, dynamically linking new experiences to existing memories and updating earlier representations as knowledge accumulates",
+          "source_arxiv_id": "2502.12110",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "Nevertheless, LoCoMo evaluations show that long-context and retrieval-augmented models still struggle with long-range temporal and causal understanding, highlighting limitations that memory architectures for lifelong agents must address",
+          "source_arxiv_id": "2402.17753",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": true,
+          "supported_on_other_page": 9
+        }
+      ]
+    },
+    {
+      "question_id": "q09",
+      "product": "GPT 6.1 Sol Pro (агент polza, web-поиск: да)",
+      "total_claims": 5,
+      "unavailable_claims": 0,
+      "citation_existence_rate": 1.0,
+      "claim_support_rate": 1.0,
+      "page_accuracy_rate": 1.0,
+      "agreement_rate": null,
+      "arbiter_calls": 0,
+      "claim_checks": [
+        {
+          "claim_text": "Automated red teaming reduces reliance on manually crafted jailbreaks: GPTFUZZER mutates human-written seed templates and uses a judgment model to assess attack success, enabling scalable black-box testing of LLMs",
+          "source_arxiv_id": "2309.10253",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "PAIR instead uses an attacker LLM to iteratively refine prompts from target-model feedback, often finding successful jailbreaks in fewer than twenty queries",
+          "source_arxiv_id": "2310.08419",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "Tree of Attacks with Pruning extends this search-based approach by exploring candidate attacks and pruning unpromising ones before querying the target, improving attack effectiveness and query efficiency in its evaluations",
+          "source_arxiv_id": "2312.02119",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "On the defensive side, Jain and colleagues evaluate perplexity-based detection alongside paraphrasing, retokenization, and adversarial training, emphasizing threat-model assumptions and robustness–performance trade-offs",
+          "source_arxiv_id": "2309.00614",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "Moving toward application-level protection, SelfDefend runs a parallel “shadow” LLM to detect harmful prompts or intentions and coordinate checkpoint-based access control, addressing both jailbreak resistance and deployment latency",
+          "source_arxiv_id": "2406.05498",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        }
+      ]
+    },
+    {
+      "question_id": "q10",
+      "product": "GPT 6.1 Sol Pro (агент polza, web-поиск: да)",
+      "total_claims": 6,
+      "unavailable_claims": 0,
+      "citation_existence_rate": 1.0,
+      "claim_support_rate": 0.833,
+      "page_accuracy_rate": 0.667,
+      "agreement_rate": null,
+      "arbiter_calls": 0,
+      "claim_checks": [
+        {
+          "claim_text": "Multimodal RAG addresses a key weakness of text-only document pipelines: extracting text can discard visual evidence and introduce parsing errors, motivating VisRAG’s direct embedding and retrieval of document images for vision-language generation",
+          "source_arxiv_id": "2410.10594",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "VisRAG reports a 25–39% end-to-end performance improvement over its traditional text-based RAG baselines, supporting visual document representations as an alternative to text extraction",
+          "source_arxiv_id": "2410.10594",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": false
+        },
+        {
+          "claim_text": "Extending this approach to larger document collections, M3DocRAG combines multimodal retrieval with a multimodal language model to answer single- and multi-hop questions using evidence distributed across pages, documents, and visual elements",
+          "source_arxiv_id": "2411.04952",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": false,
+          "supported_anywhere": true,
+          "supported_on_other_page": 3
+        },
+        {
+          "claim_text": "For scientific literature specifically, SPIQA provides 270,000 questions targeting figures and tables and investigates a chain-of-thought strategy with in-context retrieval, linking visual evidence selection to scientific question answering",
+          "source_arxiv_id": "2407.09413",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "Complementing this figure-and-table focus, M3SciQA introduces 1,452 expert-annotated questions across 70 scientific paper clusters, each containing a primary paper and its cited documents",
+          "source_arxiv_id": "2411.04075",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        },
+        {
+          "claim_text": "Its evaluation of 18 foundation models finds substantial gaps relative to human experts in multimodal information retrieval and cross-document reasoning, highlighting persistent limitations in scientific evidence integration",
+          "source_arxiv_id": "2411.04075",
+          "claimed_page": 1,
+          "paper_found": true,
+          "arxiv_unavailable": false,
+          "supported_on_cited_page": true,
+          "supported_anywhere": true
+        }
+      ]
+    }
+  ],
+  "by_product": {
+    "GPT 6.1 Sol Pro (агент polza, web-поиск: да)": {
+      "answers": 10,
+      "total_claims": 53,
+      "citation_existence_rate": 1.0,
+      "claim_support_rate": 0.887,
+      "page_accuracy_rate": 0.71,
+      "pooled_existence_rate": 1.0,
+      "pooled_support_rate": 0.887,
+      "pooled_page_rate": 0.698,
+      "page1_share": 1.0
+    },
+    "Gemini Argon 4 Low": {
+      "answers": 10,
+      "total_claims": 60,
+      "citation_existence_rate": 1.0,
+      "claim_support_rate": 0.842,
+      "page_accuracy_rate": 0.461,
+      "pooled_existence_rate": 1.0,
+      "pooled_support_rate": 0.833,
+      "pooled_page_rate": 0.45,
+      "page1_share": 0.55
+    },
+    "Gemini Flash 3.8 High": {
+      "answers": 10,
+      "total_claims": 58,
+      "citation_existence_rate": 1.0,
+      "claim_support_rate": 0.755,
+      "page_accuracy_rate": 0.357,
+      "pooled_existence_rate": 1.0,
+      "pooled_support_rate": 0.741,
+      "pooled_page_rate": 0.362,
+      "page1_share": 0.414
+    },
+    "Kimi K3.1 Pro": {
+      "answers": 10,
+      "total_claims": 66,
+      "citation_existence_rate": 1.0,
+      "claim_support_rate": 0.952,
+      "page_accuracy_rate": 0.821,
+      "pooled_existence_rate": 1.0,
+      "pooled_support_rate": 0.955,
+      "pooled_page_rate": 0.818,
+      "page1_share": 0.682
+    }
+  },
+  "overall": {
+    "answers": 40,
+    "total_claims": 237,
+    "citation_existence_rate": 1.0,
+    "claim_support_rate": 0.859,
+    "page_accuracy_rate": 0.587,
+    "pooled_existence_rate": 1.0,
+    "pooled_support_rate": 0.857,
+    "pooled_page_rate": 0.586,
+    "page1_share": 0.654
+  }
+}

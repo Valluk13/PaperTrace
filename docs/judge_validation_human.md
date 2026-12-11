@@ -14,7 +14,9 @@
 |---|---|
 | Cohen's kappa human_rater1 vs human_rater2 | н/д |
 | Accuracy Judge 1 (strict) vs human_final | 45/70 = 0.64 (95% CI 0.53–0.74), FP 5, FN 20 |
-| Accuracy Judge 1 (semantic) vs human_final | 45/50 = 0.90 (95% CI 0.79–0.96), FP 5, FN 0 |
+| Accuracy Judge 1 (semantic) vs human_final | 65/70 = 0.93 (95% CI 0.84–0.97), FP 5, FN 0 |
+| Accuracy Judge 2 vs human_final | 56/70 = 0.80 (95% CI 0.69–0.88), FP 2, FN 12 |
+| Accuracy ансамбля (J1 + J2 + Arbiter) vs human_final | 56/70 = 0.80 (95% CI 0.69–0.88), FP 2, FN 12, арбитр вызван в 14/70 |
 
 ### Разбивка валидации людьми по режимам (C vs B)
 

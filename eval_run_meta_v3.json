@@ -1,0 +1,24 @@
+{
+  "updated_at": "2026-12-11 07:03:30",
+  "git_sha": "580f362",
+  "git_dirty": [
+    "eval_cache.json",
+    "eval_results_v3.json",
+    "eval_run_meta_v3.json"
+  ],
+  "writer_model": "qwen/qwen-2.5-72b-instruct",
+  "judge_model": "meta-llama/llama-3.3-70b-instruct",
+  "judge_rule": "strict",
+  "results_file": "eval_results_v3.json",
+  "dataset": "eval_dataset_big.json",
+  "modes": [
+    "a",
+    "b",
+    "c"
+  ],
+  "cells_in_results": 105,
+  "judge_tokens_this_run": 8271,
+  "judge_tokens_all_runs": 1557321,
+  "cached_verdicts": 5394,
+  "page_char_limit": 6000
+}

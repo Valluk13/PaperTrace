@@ -1,0 +1,447 @@
+[
+  {
+    "query": "Mitigating hallucination in LLM-based literature review",
+    "expected": [
+      "2411.14199",
+      "2309.11495",
+      "2303.08896"
+    ],
+    "total": 3,
+    "hits6_base": 0,
+    "hits6_screener": 0,
+    "hits25": 0,
+    "base_top6": [
+      "2511.00776",
+      "2512.02527",
+      "2606.01301",
+      "2311.08117",
+      "2612.05742",
+      "2310.01469"
+    ],
+    "screener_top6": [
+      "2511.00776",
+      "2509.18970",
+      "2512.02527",
+      "2606.01301",
+      "2504.20799",
+      "2610.41901"
+    ],
+    "reasons": {
+      "2511.00776": "Comprehensive survey on code hallucinations in LLMs, covering characterization, mitigation methods, and future directions.",
+      "2509.18970": "Survey of hallucinations in LLM-based agents, providing a taxonomy and methods for mitigation.",
+      "2512.02527": "Concise review of hallucinations in LLMs, covering origins and mitigation strategies.",
+      "2606.01301": "Framework for analyzing and mitigating hallucinations in medical LLMs, using clinically grounded data.",
+      "2504.20799": "Taxonomy, benchmarks, and mitigation strategies for code generation hallucinations in LLMs.",
+      "2610.41901": "Lifecycle-based survey of hallucinations in LLMs, covering causes, detection, mitigation, and prevention."
+    },
+    "tokens": 4942,
+    "screener_active": true
+  },
+  {
+    "query": "Evaluating RAG systems with LLM-as-a-judge",
+    "expected": [
+      "2306.05685",
+      "2309.15217",
+      "2304.09848"
+    ],
+    "total": 3,
+    "hits6_base": 0,
+    "hits6_screener": 0,
+    "hits25": 0,
+    "base_top6": [
+      "2406.14783",
+      "2412.05579",
+      "2502.11228",
+      "2512.01786",
+      "2504.11972",
+      "2501.03468"
+    ],
+    "screener_top6": [
+      "2406.14783",
+      "2412.05579",
+      "2504.11972",
+      "2501.03468",
+      "2504.20119",
+      "2511.22858"
+    ],
+    "reasons": {
+      "2406.14783": "Proposes a comprehensive evaluation framework using LLM-as-a-judge for RAG systems, directly relevant to the topic.",
+      "2412.05579": "Provides a comprehensive survey on LLM-based evaluation methods, including the LLM-as-a-judge paradigm, which is highly relevant to the topic.",
+      "2504.11972": "Conducts a systematic study of LLM-as-a-judge across multiple extractive QA datasets, providing valuable insights into its effectiveness and limitations.",
+      "2501.03468": "Presents a multi-turn conversational benchmark for evaluating RAG systems, including the use of LLM-as-a-judge, which is directly relevant to the topic.",
+      "2504.20119": "Reviews state-of-the-art RAG evaluation methodologies, including the use of LLMs as judges, providing a comprehensive overview of the field.",
+      "2511.22858": "Discusses the essential components of a RAG system for legal applications, including the use of LLMs to ensure faithful response generation, which is relevant to the evaluation of RAG systems."
+    },
+    "tokens": 5296,
+    "screener_active": true
+  },
+  {
+    "query": "Retrieval augmented generation for scientific literature review",
+    "expected": [
+      "2312.07559",
+      "2402.01720"
+    ],
+    "total": 2,
+    "hits6_base": 1,
+    "hits6_screener": 0,
+    "hits25": 1,
+    "base_top6": [
+      "2402.01788",
+      "2312.07559",
+      "2508.05666",
+      "2411.14199",
+      "2411.18583",
+      "2501.00309"
+    ],
+    "screener_top6": [
+      "2312.10997",
+      "2402.01788",
+      "2411.14199",
+      "2508.05666",
+      "2402.19473",
+      "2508.06401"
+    ],
+    "reasons": {
+      "2312.10997": "Comprehensive survey of RAG paradigms, providing a detailed examination of the progression and applications of RAG.",
+      "2402.01788": "Proposes a toolkit for scientific literature review using RAG principles, addressing key limitations of existing methods.",
+      "2411.14199": "Introduces OpenScholar, a specialized RAG system for synthesizing scientific literature, evaluated on a large-scale benchmark.",
+      "2508.05666": "Presents HySemRAG, a framework for automated literature synthesis and methodological gap analysis using RAG.",
+      "2402.19473": "Surveys the integration of RAG into AI-generated content, addressing key challenges and applications.",
+      "2508.06401": "Systematic literature review of RAG, providing a focused analysis of highly cited studies and key techniques."
+    },
+    "tokens": 5035,
+    "screener_active": true
+  },
+  {
+    "query": "Survey on hallucination in large language models",
+    "expected": [
+      "2311.05232",
+      "2309.01219",
+      "2202.03629"
+    ],
+    "total": 3,
+    "hits6_base": 0,
+    "hits6_screener": 1,
+    "hits25": 2,
+    "base_top6": [
+      "2306.13549",
+      "2507.02870",
+      "2506.14634",
+      "2405.09589",
+      "2604.17982",
+      "2403.09676"
+    ],
+    "screener_top6": [
+      "2507.02870",
+      "2405.09589",
+      "2507.12472",
+      "2510.06265",
+      "2311.05232",
+      "2506.22486"
+    ],
+    "reasons": {
+      "2507.02870": "Comprehensive survey specifically focused on hallucination in large language models.",
+      "2405.09589": "Comprehensive survey covering hallucination in various foundation models, including LLMs.",
+      "2507.12472": "Detailed survey on hallucination in LLMs, including detection, explanation, and mitigation.",
+      "2510.06265": "Comprehensive review of research on hallucination in LLMs, focusing on causes, detection, and mitigation.",
+      "2311.05232": "Survey on hallucination in LLMs, covering principles, taxonomy, challenges, and open questions.",
+      "2506.22486": "Proposes a framework for hallucination detection using small language models, relevant to the topic."
+    },
+    "tokens": 4842,
+    "screener_active": true
+  },
+  {
+    "query": "Survey on retrieval augmented generation for large language models",
+    "expected": [
+      "2312.10997",
+      "2202.01110"
+    ],
+    "total": 2,
+    "hits6_base": 0,
+    "hits6_screener": 0,
+    "hits25": 0,
+    "base_top6": [
+      "2501.13958",
+      "2502.06872",
+      "2509.10697",
+      "2604.03174",
+      "2506.14634",
+      "2309.01431"
+    ],
+    "screener_top6": [
+      "2502.06872",
+      "2509.10697",
+      "2604.03174",
+      "2309.01431",
+      "2504.14891",
+      "2404.19543"
+    ],
+    "reasons": {
+      "2502.06872": "Comprehensive survey on the trustworthiness of RAG, addressing critical issues and future directions.",
+      "2509.10697": "Detailed survey on RAS, covering retrieval mechanisms and text structuring techniques.",
+      "2604.03174": "Technical survey on contextual enrichment in LLMs, including RAG and its variants.",
+      "2309.01431": "Benchmarking study on RAG, providing a systematic evaluation of different LLMs.",
+      "2504.14891": "Comprehensive survey on RAG evaluation methods and frameworks.",
+      "2404.19543": "In-depth survey on RALMs, covering RAG and RAU, with a focus on their components and applications."
+    },
+    "tokens": 4921,
+    "screener_active": true
+  },
+  {
+    "query": "Query expansion and query rewriting for retrieval with LLMs",
+    "expected": [
+      "2305.03653",
+      "2212.10496"
+    ],
+    "total": 2,
+    "hits6_base": 0,
+    "hits6_screener": 1,
+    "hits25": 1,
+    "base_top6": [
+      "2605.12028",
+      "2502.12918",
+      "1701.05311",
+      "2505.12694",
+      "2307.08803",
+      "2303.07678"
+    ],
+    "screener_top6": [
+      "2605.12028",
+      "2505.12694",
+      "2303.07678",
+      "2405.14431",
+      "2606.13905",
+      "2305.03653"
+    ],
+    "reasons": {
+      "2605.12028": "Describes a comprehensive system for query rewriting and retrieval, including the use of LLMs for query transformation.",
+      "2505.12694": "Systematically examines the limitations of LLM-based query expansion, providing valuable insights into failure cases.",
+      "2303.07678": "Introduces a novel query expansion method using LLMs to generate pseudo-documents, enhancing both sparse and dense retrieval systems.",
+      "2405.14431": "Proposes a framework for training query rewriting models using ranking feedback, which is crucial for improving retrieval performance.",
+      "2606.13905": "Introduces an iterative query expansion method with retrieval-grounded relevance feedback, addressing the issue of retrieval drift.",
+      "2305.03653": "Explores the use of LLMs for query expansion, comparing different prompting techniques to enhance search recall."
+    },
+    "tokens": 5017,
+    "screener_active": true
+  },
+  {
+    "query": "Verifying citations and quotations generated by LLMs",
+    "expected": [
+      "2304.09848",
+      "2309.01431"
+    ],
+    "total": 2,
+    "hits6_base": 0,
+    "hits6_screener": 0,
+    "hits25": 0,
+    "base_top6": [
+      "2508.15396",
+      "2503.15772",
+      "2510.15682",
+      "2611.38957",
+      "2605.00846",
+      "2505.24292"
+    ],
+    "screener_top6": [
+      "2508.15396",
+      "2608.30145",
+      "2406.13124",
+      "2611.38957",
+      "2509.21557",
+      "2605.09934"
+    ],
+    "reasons": {
+      "2508.15396": "Comprehensive survey of evidence-based text generation with LLMs, focusing on citations, attribution, and quotations.",
+      "2608.30145": "Addresses the normalization of claims before citation verification, enhancing the accuracy of citation verification systems.",
+      "2406.13124": "Proposes a method for generating answers with citations using factual consistency models to enhance verifiability.",
+      "2611.38957": "Introduces a taxonomy and dataset for fine-grained citation verification, providing a benchmark for LLMs.",
+      "2509.21557": "Evaluates different paradigms for generating and verifying citations in LLMs, providing practical recommendations.",
+      "2605.09934": "Introduces a framework for verifiable generative provenance in multimodal tool-using agents, enhancing transparency and trust."
+    },
+    "tokens": 5013,
+    "screener_active": true
+  },
+  {
+    "query": "Re-ranking retrieved documents with large language models",
+    "expected": [
+      "2304.09542",
+      "2307.03172"
+    ],
+    "total": 2,
+    "hits6_base": 1,
+    "hits6_screener": 1,
+    "hits25": 1,
+    "base_top6": [
+      "2601.06152",
+      "2304.09542",
+      "2501.15245",
+      "2401.11506",
+      "1412.8281",
+      "2406.11678"
+    ],
+    "screener_top6": [
+      "2304.09542",
+      "2406.11678",
+      "2306.17563",
+      "2404.18185",
+      "2305.02156",
+      "2406.18740"
+    ],
+    "reasons": {
+      "2304.09542": "Directly investigates the use of LLMs for re-ranking in information retrieval, providing empirical evidence of their effectiveness.",
+      "2406.11678": "Introduces a novel tournament-inspired strategy for re-ranking documents using LLMs, addressing key challenges in input length and ranking consistency.",
+      "2306.17563": "Proposes a new technique called Pairwise Ranking Prompting (PRP) that achieves state-of-the-art ranking performance using LLMs.",
+      "2404.18185": "Focuses on optimizing re-ranking by truncating the retrieved list, which is crucial for improving efficiency and effectiveness in LLM-based re-ranking.",
+      "2305.02156": "Presents a zero-shot listwise document re-ranking method using LLMs, demonstrating strong performance without task-specific training data.",
+      "2406.18740": "Investigates the use of pre-filtering steps to enhance re-ranking with LLMs, providing practical insights for resource-constrained scenarios."
+    },
+    "tokens": 4930,
+    "screener_active": true
+  },
+  {
+    "query": "Knowledge graph enhanced retrieval augmented generation",
+    "expected": [
+      "2404.16130",
+      "2308.11741"
+    ],
+    "total": 2,
+    "hits6_base": 0,
+    "hits6_screener": 0,
+    "hits25": 0,
+    "base_top6": [
+      "2508.05498",
+      "2311.17696",
+      "2506.06962",
+      "2607.11464",
+      "2406.18114",
+      "2511.11017"
+    ],
+    "screener_top6": [
+      "2508.05498",
+      "2607.11464",
+      "2406.18114",
+      "2602.22219",
+      "2504.13684",
+      "2506.07037"
+    ],
+    "reasons": {
+      "2508.05498": "Proposes a framework for interacting with large-scale graphs for retrieval-augmented reasoning, directly addressing the topic.",
+      "2607.11464": "Introduces FAIR GraphRAG, a framework that integrates FAIR Digital Objects into a graph-based RAG approach, enhancing semantic data analysis.",
+      "2406.18114": "Applies knowledge graph-enhanced RAG to failure mode and effects analysis, demonstrating practical use in a specific domain.",
+      "2602.22219": "Provides a comparative analysis of neural retriever-reranker pipelines for RAG over knowledge graphs in e-commerce, offering insights into performance and challenges.",
+      "2504.13684": "Explores intelligent interaction strategies for context-aware cognitive augmentation, relevant to the broader application of RAG with knowledge graphs.",
+      "2506.07037": "Proposes KG2QA, a knowledge graph-enhanced RAG framework for communication standards question answering, demonstrating domain-specific application."
+    },
+    "tokens": 4631,
+    "screener_active": true
+  },
+  {
+    "query": "Self-reflective and corrective retrieval augmented generation",
+    "expected": [
+      "2310.11511",
+      "2401.15884"
+    ],
+    "total": 2,
+    "hits6_base": 0,
+    "hits6_screener": 1,
+    "hits25": 1,
+    "base_top6": [
+      "2507.19333",
+      "2406.13629",
+      "2510.02919",
+      "2404.10981",
+      "2007.05166",
+      "2407.08223"
+    ],
+    "screener_top6": [
+      "2401.15884",
+      "2603.16169",
+      "2406.13629",
+      "2507.19333",
+      "2404.10981",
+      "2506.00054"
+    ],
+    "reasons": {
+      "2401.15884": "Directly addresses the topic of corrective retrieval-augmented generation, which is a key aspect of the research topic.",
+      "2603.16169": "Provides an open-source reproduction and explainability analysis of corrective retrieval-augmented generation, offering practical insights and validation.",
+      "2406.13629": "Introduces a method for instructing retrieval-augmented generation via self-synthesized rationales, which is relevant to self-reflective and corrective mechanisms.",
+      "2507.19333": "Proposes a method to enhance retrieval-augmented generation by incorporating retrieved passages into the reasoning process, which is aligned with self-reflective and corrective approaches.",
+      "2404.10981": "Offers a comprehensive survey on retrieval-augmented text generation, providing a broad overview of the field and relevant methodologies.",
+      "2506.00054": "Provides a comprehensive survey of architectures, enhancements, and robustness frontiers in retrieval-augmented generation, offering a detailed taxonomy and analysis."
+    },
+    "tokens": 5027,
+    "screener_active": true
+  },
+  {
+    "query": "Chunking and retrieval granularity for RAG",
+    "expected": [
+      "2312.06648"
+    ],
+    "total": 1,
+    "hits6_base": 0,
+    "hits6_screener": 0,
+    "hits25": 1,
+    "base_top6": [
+      "2602.22225",
+      "2406.00456",
+      "2603.25333",
+      "2502.09304",
+      "2601.03262",
+      "2503.09600"
+    ],
+    "screener_top6": [
+      "2602.22225",
+      "2406.00456",
+      "2603.25333",
+      "2602.03442",
+      "2604.16312",
+      "2408.10343"
+    ],
+    "reasons": {
+      "2602.22225": "Introduces a query-adaptive framework for efficient and robust long-document QA, addressing chunking and retrieval granularity.",
+      "2406.00456": "Presents a method for dynamically determining the optimal chunking granularity based on input queries, enhancing RAG performance.",
+      "2603.25333": "Introduces Adaptive Chunking, a framework for selecting the most suitable chunking strategy for each document, improving RAG effectiveness.",
+      "2602.03442": "Proposes an Agentic RAG framework that allows the model to participate in retrieval decisions, enhancing scalability and adaptability.",
+      "2604.16312": "Presents FlexStructRAG, a flexible structure-aware RAG framework supporting multi-granular, query-adaptive retrieval over heterogeneous knowledge representations.",
+      "2408.10343": "Introduces LegalBench-RAG, a benchmark for evaluating the retrieval step of RAG pipelines in the legal domain, focusing on precise retrieval."
+    },
+    "tokens": 5053,
+    "screener_active": true
+  },
+  {
+    "query": "LLM feedback on scientific papers and peer review",
+    "expected": [
+      "2310.01783"
+    ],
+    "total": 1,
+    "hits6_base": 1,
+    "hits6_screener": 1,
+    "hits25": 1,
+    "base_top6": [
+      "2601.09182",
+      "2406.12708",
+      "2504.09737",
+      "2411.03417",
+      "2109.14059",
+      "2310.01783"
+    ],
+    "screener_top6": [
+      "2601.09182",
+      "2406.12708",
+      "2504.09737",
+      "2310.01783",
+      "2606.25057",
+      "2503.21717"
+    ],
+    "reasons": {
+      "2601.09182": "Directly addresses the use of LLMs in peer review, focusing on mentoring and feedback systems.",
+      "2406.12708": "Introduces a simulation framework using LLMs to explore peer review dynamics, providing insights into reviewer biases.",
+      "2504.09737": "Presents a large-scale randomized study on using LLMs to enhance review quality at a major AI conference.",
+      "2310.01783": "Conducts a large-scale empirical analysis of the utility of LLM-generated feedback on research papers.",
+      "2606.25057": "Offers a comprehensive survey of LLM-based scientific peer review, including methods, benchmarks, and reliability challenges.",
+      "2503.21717": "Introduces a dataset and benchmark for evaluating the groundedness of LLM critiques of scientific papers."
+    },
+    "tokens": 4983,
+    "screener_active": true
+  }
+]
