@@ -167,6 +167,20 @@ class TestBotPersistenceAndCache(unittest.TestCase):
         self.assertEqual(bot.parse_admin_ids("123, 456, bad, "), {123, 456})
         self.assertEqual(bot.parse_admin_ids(""), set())
 
+    def test_validate_query_bounds(self):
+        q, err = bot.validate_query("   hi  ")
+        self.assertEqual(q, "")
+        self.assertIsNotNone(err)
+
+        q, err = bot.validate_query("  Evaluating   RAG   systems  ")
+        self.assertEqual(q, "Evaluating RAG systems")
+        self.assertIsNone(err)
+
+        long_padding = "a" * (bot.MAX_QUERY_LEN + 1)
+        q, err = bot.validate_query(long_padding)
+        self.assertEqual(q, "")
+        self.assertIn(str(bot.MAX_QUERY_LEN), err or "")
+
 
 if __name__ == "__main__":
     unittest.main()

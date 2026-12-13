@@ -234,6 +234,24 @@ def split_html_message(text: str, limit: int = TELEGRAM_MSG_LIMIT) -> list[str]:
     return chunks or [text[:limit]]
 
 
+def validate_query(raw_query: str) -> tuple[str, str | None]:
+    """Нормализует тему и отклоняет слишком короткие или длинные (padding-спам > MAX_QUERY_LEN) запросы."""
+    query = " ".join((raw_query or "").split()).strip()
+    if len(query) < MIN_QUERY_LEN:
+        return (
+            "",
+            f"Слишком короткая тема (минимум {MIN_QUERY_LEN} символов). Пример:\n"
+            "<code>/review Evaluating RAG systems with LLM-as-a-judge</code>",
+        )
+    if len(query) > MAX_QUERY_LEN:
+        return (
+            "",
+            f"⚠️ Запрос слишком длинный ({len(query)} символов, максимум {MAX_QUERY_LEN}). "
+            "Сформулируйте тему научного обзора короче.",
+        )
+    return query, None
+
+
 class UsageTracker:
     """Дневные лимиты на пользователя с атомарным сохранением в JSON (переживает рестарт VPS)."""
 
@@ -464,12 +482,10 @@ async def run_bot() -> None:
         return False
 
     async def _enqueue_review(user_id: int, chat_id: int, raw_query: str) -> None:
-        query = " ".join(raw_query.split()).strip()
-        if len(query) < MIN_QUERY_LEN:
-            await bot.send_message(chat_id, f"Слишком короткая тема (минимум {MIN_QUERY_LEN} символов). Пример:\n<code>/review Evaluating RAG systems with LLM-as-a-judge</code>")
+        query, err = validate_query(raw_query)
+        if err:
+            await bot.send_message(chat_id, err)
             return
-        if len(query) > MAX_QUERY_LEN:
-            query = query[:MAX_QUERY_LEN]
 
         if not tracker.can_use(user_id):
             await bot.send_message(
