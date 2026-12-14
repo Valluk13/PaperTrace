@@ -17,6 +17,7 @@
 from __future__ import annotations
 
 import asyncio
+import collections
 import datetime
 import html
 import json
@@ -42,6 +43,26 @@ MAX_QUERY_LEN = 300
 MIN_QUERY_LEN = 5
 QUEUE_MAXSIZE = 20
 PROGRESS_MIN_INTERVAL_SEC = 2.0
+REVIEW_CACHE_MAX = 200
+
+TRANSLATE_RU_SYSTEM = (
+    "Ты научный переводчик. Переведи готовый проверенный фрагмент литературного обзора "
+    "с английского на ясный академический русский язык.\n"
+    "Строгие правила:\n"
+    "1. Сохрани КАЖДУЮ цитату [arXiv:ID, стр. N] в ТОЧНОМ исходном виде (тот же ID, та же страница, то же количество цитат). "
+    "Не удаляй, не добавляй, не объединяй и не меняй ссылки.\n"
+    "2. Переведи заголовки разделов, сохранив обрамление **Заголовок** на отдельной строке.\n"
+    "3. Не добавляй новых фактов, чисел, оценок или комментариев от себя.\n"
+    "4. Верни ТОЛЬКО переведённый текст обзора без вводных фраз."
+)
+
+TRANSLATE_DISCLAIMER_HTML = (
+    "──────────────\n"
+    "⚠️ <b>Дисклеймер перевода:</b> перевод выполнен автоматически поверх проверенного "
+    "английского оригинала. За точность формулировок на русском система не ручается — "
+    "при переводе может потеряться смысл или нюансы терминологии. Для дословной сверки по PDF "
+    "ориентируйтесь на английский оригинал выше."
+)
 
 STEP_LABELS = {
     "security_guard": "1/6 🛡️ Проверка безопасности запроса...",
@@ -161,6 +182,42 @@ def format_review_html(result: dict[str, Any], query: str) -> str:
 
     header = f"📄 <b>Обзор PaperTrace:</b> {q_esc}\n\n"
     return header + body_html + "\n\n" + "\n".join(footer_lines)
+
+
+def translate_review_to_ru(llm: Any, review_text: str) -> tuple[str, int, str]:
+    """Переводит проверенный EN-обзор на русский и детерминированно проверяет сохранность всех цитат."""
+    src = (review_text or "").strip()
+    if not src or llm is None:
+        return "", 0, "empty"
+    src_cites = collections.Counter((aid, page) for _, aid, page in parse_cited_claims(src))
+    if not src_cites:
+        return "", 0, "empty"
+
+    try:
+        translated, tokens = common.ask(llm, TRANSLATE_RU_SYSTEM, src)
+    except Exception as e:
+        print(f"[Bot] translate_review_to_ru error: {e!r}")
+        return "", 0, "llm_error"
+
+    translated = (translated or "").strip()
+    if not translated:
+        return "", int(tokens or 0), "empty"
+
+    dst_cites = collections.Counter((aid, page) for _, aid, page in parse_cited_claims(translated))
+    if dst_cites != src_cites:
+        return "", int(tokens or 0), "citation_mismatch"
+    return translated, int(tokens or 0), ""
+
+
+def format_translation_html(translated_text: str, query: str, tokens: int = 0) -> str:
+    """Форматирует русский перевод для Telegram с кликабельными #page=N ссылками и честным дисклеймером."""
+    header = f"🇷🇺 <b>Перевод обзора PaperTrace:</b> {html.escape(query)}\n\n"
+    body_html = linkify_citations_html(translated_text)
+    cost_line = ""
+    if tokens > 0:
+        est_rub = tokens / 1000.0 * QWEN_RUB_PER_1K
+        cost_line = f"\n<i>Токенов на перевод: {tokens:,} (~{est_rub:.2f} ₽)</i>".replace(",", " ")
+    return header + body_html + "\n\n" + TRANSLATE_DISCLAIMER_HTML + cost_line
 
 
 _ATOMIC_HTML_TOKEN_RE = re.compile(
@@ -405,11 +462,26 @@ async def run_bot() -> None:
     queue: asyncio.Queue[ReviewJob] = asyncio.Queue(maxsize=QUEUE_MAXSIZE)
     active_job: list[ReviewJob | None] = [None]
     pending_enqueues = [0]
+    review_cache: collections.OrderedDict[str, tuple[str, str]] = collections.OrderedDict()
+    translating_ids: set[str] = set()
 
     bot = Bot(token=token, default=DefaultBotProperties(parse_mode=ParseMode.HTML))
     dp = Dispatcher()
     router = Router()
     dp.include_router(router)
+
+    def _cache_review(key: str, query: str, raw_review: str) -> None:
+        review_cache[key] = (query, raw_review)
+        review_cache.move_to_end(key)
+        while len(review_cache) > REVIEW_CACHE_MAX:
+            review_cache.popitem(last=False)
+
+    def _translate_keyboard(rev_key: str) -> InlineKeyboardMarkup:
+        return InlineKeyboardMarkup(
+            inline_keyboard=[
+                [InlineKeyboardButton(text="🇷🇺 Перевести на русский", callback_data=f"tr:{rev_key}")]
+            ]
+        )
 
     def _demo_keyboard() -> InlineKeyboardMarkup:
         return InlineKeyboardMarkup(
@@ -422,17 +494,22 @@ async def run_bot() -> None:
     def _to_plain(text: str) -> str:
         return html.unescape(re.sub(r"<[^>]+>", "", text))[:TELEGRAM_MSG_LIMIT]
 
-    async def _safe_send(chat_id: int, text: str) -> bool:
+    async def _safe_send(chat_id: int, text: str, *, reply_markup: Any = None) -> bool:
         for attempt in range(2):
             try:
-                await bot.send_message(chat_id, text, disable_web_page_preview=True)
+                await bot.send_message(
+                    chat_id, text, disable_web_page_preview=True, reply_markup=reply_markup,
+                )
                 return True
             except TelegramRetryAfter as e:
                 await asyncio.sleep(min(float(e.retry_after) + 0.5, 10.0))
             except TelegramBadRequest as e:
                 print(f"[Bot] send_message bad request ({e!r}) — fallback на plain text")
                 try:
-                    await bot.send_message(chat_id, _to_plain(text), parse_mode=None, disable_web_page_preview=True)
+                    await bot.send_message(
+                        chat_id, _to_plain(text), parse_mode=None,
+                        disable_web_page_preview=True, reply_markup=reply_markup,
+                    )
                     return True
                 except Exception as inner:
                     print(f"[Bot] send plain fallback failed: {inner!r}")
@@ -444,7 +521,14 @@ async def run_bot() -> None:
                 await asyncio.sleep(1.0)
         return False
 
-    async def _safe_edit(chat_id: int, msg_id: int, text: str, *, fallback_to_send: bool = False) -> bool:
+    async def _safe_edit(
+        chat_id: int,
+        msg_id: int,
+        text: str,
+        *,
+        fallback_to_send: bool = False,
+        reply_markup: Any = None,
+    ) -> bool:
         for attempt in range(2):
             try:
                 await bot.edit_message_text(
@@ -452,6 +536,7 @@ async def run_bot() -> None:
                     message_id=msg_id,
                     text=text,
                     disable_web_page_preview=True,
+                    reply_markup=reply_markup,
                 )
                 return True
             except TelegramRetryAfter as e:
@@ -467,6 +552,7 @@ async def run_bot() -> None:
                         text=_to_plain(text),
                         parse_mode=None,
                         disable_web_page_preview=True,
+                        reply_markup=reply_markup,
                     )
                     return True
                 except Exception as inner:
@@ -478,7 +564,7 @@ async def run_bot() -> None:
                 else:
                     await asyncio.sleep(1.0)
         if fallback_to_send:
-            return await _safe_send(chat_id, text)
+            return await _safe_send(chat_id, text, reply_markup=reply_markup)
         return False
 
     async def _enqueue_review(user_id: int, chat_id: int, raw_query: str) -> None:
@@ -599,17 +685,27 @@ async def run_bot() -> None:
                     await asyncio.gather(*list(pending_edits), return_exceptions=True)
                     pending_edits.clear()
 
-                rendered = format_review_html(result, job.query)
-                parts = split_html_message(rendered)
-                delivered = await _safe_edit(job.chat_id, job.status_msg_id, parts[0], fallback_to_send=True)
-                for extra in parts[1:]:
-                    await _safe_send(job.chat_id, extra)
-
                 parsed_final = parse_cited_claims(result.get("final_review", ""))
                 status = (
                     "guard_blocked" if not result.get("is_safe_query", True)
                     else ("ok" if parsed_final else "no_sources")
                 )
+                tr_markup = None
+                if status == "ok":
+                    rev_key = f"{job.chat_id}:{job.status_msg_id}"
+                    _cache_review(rev_key, job.query, result.get("final_review", ""))
+                    tr_markup = _translate_keyboard(rev_key)
+
+                rendered = format_review_html(result, job.query)
+                parts = split_html_message(rendered)
+                first_markup = tr_markup if len(parts) == 1 else None
+                delivered = await _safe_edit(
+                    job.chat_id, job.status_msg_id, parts[0],
+                    fallback_to_send=True, reply_markup=first_markup,
+                )
+                for idx, extra in enumerate(parts[1:], start=1):
+                    part_markup = tr_markup if idx == len(parts) - 1 else None
+                    await _safe_send(job.chat_id, extra, reply_markup=part_markup)
                 try:
                     log_session({
                         "user_id": job.user_id,
@@ -714,6 +810,60 @@ async def run_bot() -> None:
         topic = next((t for cb, _, t in DEMO_TOPICS if cb == callback.data), "")
         if topic and callback.message:
             await _enqueue_review(callback.from_user.id, callback.message.chat.id, topic)
+
+    @router.callback_query(F.data.startswith("tr:"))
+    async def cb_translate_ru(callback: CallbackQuery) -> None:
+        if not callback.message:
+            await callback.answer()
+            return
+        rev_key = (callback.data or "")[3:]
+        chat_id = callback.message.chat.id
+        if not rev_key.startswith(f"{chat_id}:") or rev_key not in review_cache:
+            await callback.answer(
+                "Этот обзор уже недоступен для перевода (бот перезапускался). Запустите тему заново.",
+                show_alert=True,
+            )
+            return
+        if rev_key in translating_ids:
+            await callback.answer("Перевод уже готовится, подождите пару секунд...")
+            return
+
+        translating_ids.add(rev_key)
+        await callback.answer("Перевожу на русский...")
+        try:
+            query, raw_review = review_cache[rev_key]
+            translated, tokens, err = await asyncio.to_thread(
+                translate_review_to_ru, common.get_llm(), raw_review,
+            )
+            if err or not translated:
+                if err == "citation_mismatch":
+                    msg = (
+                        "⚠️ <b>Автоматический перевод отклонён проверкой ссылок:</b> "
+                        "при переводе изменились ID статей или номера страниц. "
+                        "Ориентируйтесь на проверенный английский оригинал выше."
+                    )
+                else:
+                    msg = (
+                        "⚠️ Не удалось выполнить перевод (временная ошибка модели). "
+                        "Попробуйте нажать кнопку ещё раз или ориентируйтесь на английский оригинал выше."
+                    )
+                await _safe_send(chat_id, msg)
+                return
+
+            tr_html = format_translation_html(translated, query, tokens=tokens)
+            for part in split_html_message(tr_html):
+                await _safe_send(chat_id, part)
+            review_cache.pop(rev_key, None)
+            try:
+                await bot.edit_message_reply_markup(
+                    chat_id=chat_id,
+                    message_id=callback.message.message_id,
+                    reply_markup=None,
+                )
+            except Exception:
+                pass
+        finally:
+            translating_ids.discard(rev_key)
 
     @router.message(F.text & ~F.text.startswith("/"))
     async def msg_plain_topic(message: Message) -> None:

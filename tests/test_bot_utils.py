@@ -7,6 +7,7 @@ import sys
 import tempfile
 import time
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -180,6 +181,62 @@ class TestBotPersistenceAndCache(unittest.TestCase):
         q, err = bot.validate_query(long_padding)
         self.assertEqual(q, "")
         self.assertIn(str(bot.MAX_QUERY_LEN), err or "")
+
+    def test_translate_review_to_ru_happy_path_and_format(self):
+        src = (
+            "**Methods**\n"
+            "RAG reduces hallucinations [arXiv:2411.14199, стр. 3].\n"
+            "Another fact [arXiv:2411.14199, стр. 3]. "
+            "Benchmark results [arXiv:2502.11306, стр. 7]."
+        )
+        ru = (
+            "**Методы**\n"
+            "RAG снижает галлюцинации [arXiv:2411.14199, стр. 3].\n"
+            "Другой факт [arXiv:2411.14199, стр. 3]. "
+            "Результаты бенчмарка [arXiv:2502.11306, стр. 7]."
+        )
+        with patch.object(bot.common, "ask", return_value=(ru, 850)):
+            translated, tokens, err = bot.translate_review_to_ru(object(), src)
+        self.assertEqual(err, "")
+        self.assertEqual(tokens, 850)
+        self.assertIn("RAG снижает галлюцинации", translated)
+
+        rendered = bot.format_translation_html(translated, "RAG & Verification", tokens=tokens)
+        self.assertIn("🇷🇺 <b>Перевод обзора PaperTrace:</b> RAG &amp; Verification", rendered)
+        self.assertIn("<b>Методы</b>", rendered)
+        self.assertIn("https://arxiv.org/pdf/2411.14199.pdf#page=3", rendered)
+        self.assertIn("https://arxiv.org/pdf/2502.11306.pdf#page=7", rendered)
+        self.assertIn("За точность формулировок на русском система не ручается", rendered)
+        self.assertIn("850", rendered)
+
+    def test_translate_review_to_ru_rejects_broken_citations_and_errors(self):
+        src = "Fact A [arXiv:2411.14199, стр. 3]. Fact B [arXiv:2502.11306, стр. 7]."
+
+        # Искажён номер страницы -> citation_mismatch
+        bad_page = "Факт A [arXiv:2411.14199, стр. 4]. Факт B [arXiv:2502.11306, стр. 7]."
+        with patch.object(bot.common, "ask", return_value=(bad_page, 500)):
+            tr, tok, err = bot.translate_review_to_ru(object(), src)
+        self.assertEqual(tr, "")
+        self.assertEqual(tok, 500)
+        self.assertEqual(err, "citation_mismatch")
+
+        # Потеряна одна цитата -> citation_mismatch
+        dropped = "Факт A [arXiv:2411.14199, стр. 3]."
+        with patch.object(bot.common, "ask", return_value=(dropped, 400)):
+            tr, tok, err = bot.translate_review_to_ru(object(), src)
+        self.assertEqual(tr, "")
+        self.assertEqual(err, "citation_mismatch")
+
+        # Сбой LLM -> llm_error
+        with patch.object(bot.common, "ask", side_effect=RuntimeError("timeout")):
+            tr, tok, err = bot.translate_review_to_ru(object(), src)
+        self.assertEqual(tr, "")
+        self.assertEqual(tok, 0)
+        self.assertEqual(err, "llm_error")
+
+        # Пустой текст или без цитат -> empty
+        tr, tok, err = bot.translate_review_to_ru(object(), "No citations here.")
+        self.assertEqual((tr, tok, err), ("", 0, "empty"))
 
 
 if __name__ == "__main__":
