@@ -297,6 +297,87 @@ class TestBotPersistenceAndCache(unittest.TestCase):
         eint = bot.classify_bot_error(ValueError("unexpected null"))
         self.assertEqual(eint.code, "INTERNAL_ERROR")
 
+    def test_pipeline_cancel_event_aborts_ask_retry_and_fallback(self):
+        import asyncio
+        import threading
+
+        # 1. Предварительно установленный флаг прерывает ask() до вызова LLM
+        ev = threading.Event()
+        ev.set()
+        called = [0]
+
+        class _DummyLLM:
+            def invoke(self, _msgs):
+                called[0] += 1
+                raise AssertionError("LLM should not be called when already cancelled")
+
+        prev = bot.common.set_cancel_event(ev)
+        try:
+            with self.assertRaises(bot.common.PipelineCancelled):
+                bot.common.ask(_DummyLLM(), "sys", "usr")
+        finally:
+            bot.common.set_cancel_event(prev)
+        self.assertEqual(called[0], 0)
+
+        # 2. Отмена во время ретрая 503 мгновенно будит _sleep_or_cancel (не ждёт 5 секунд)
+        ev2 = threading.Event()
+
+        class _Err503(Exception):
+            status_code = 503
+
+        class _FailThenCancelLLM:
+            def invoke(self, _msgs):
+                threading.Timer(0.05, ev2.set).start()
+                raise _Err503("temporary 503")
+
+        prev2 = bot.common.set_cancel_event(ev2)
+        t0 = time.monotonic()
+        try:
+            with self.assertRaises(bot.common.PipelineCancelled):
+                bot.common.ask(_FailThenCancelLLM(), "sys", "usr")
+        finally:
+            bot.common.set_cancel_event(prev2)
+        self.assertLess(time.monotonic() - t0, 1.5)
+
+        # 3. FallbackLLM не переключается на резервные модели при отмене
+        ev3 = threading.Event()
+        calls_fb: list[str] = []
+
+        class _C1:
+            def invoke(self, _msgs):
+                calls_fb.append("m1")
+                ev3.set()
+                return type("R", (), {"content": "ok", "usage_metadata": {"total_tokens": 5}})()
+
+        class _C2:
+            def invoke(self, _msgs):
+                calls_fb.append("m2")
+                return type("R", (), {"content": "ok2", "usage_metadata": {"total_tokens": 5}})()
+
+        fb = bot.common.FallbackLLM([("m1", _C1()), ("m2", _C2())], cooldown_sec=60.0)
+        prev3 = bot.common.set_cancel_event(ev3)
+        try:
+            with self.assertRaises(bot.common.PipelineCancelled):
+                fb.invoke([])
+        finally:
+            bot.common.set_cancel_event(prev3)
+        self.assertEqual(calls_fb, ["m1"])
+
+        # 4. run_pipeline(..., cancel_event=...) корректно пробрасывает PipelineCancelled через asyncio.to_thread
+        import agent_graph
+
+        ev4 = threading.Event()
+        ev4.set()
+
+        async def _run_in_thread():
+            await asyncio.to_thread(agent_graph.run_pipeline, "RAG", True, True, cancel_event=ev4)
+
+        with self.assertRaises(bot.common.PipelineCancelled):
+            asyncio.run(_run_in_thread())
+
+        # После выхода thread-local флаг очищен
+        bot.common.check_cancelled()
+
 
 if __name__ == "__main__":
     unittest.main()

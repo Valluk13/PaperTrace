@@ -12,7 +12,7 @@ from typing import Literal
 
 from langgraph.graph import END, StateGraph
 
-from common import ask, extract_json, get_llm
+from common import ask, check_cancelled, extract_json, get_llm, set_cancel_event
 from state import AgentState, DocumentChunk, PaperMeta, VerifiedClaim
 
 MAX_SEARCH_ITERATIONS = 2   # сколько раз можно вернуться на переформулирование запроса
@@ -190,6 +190,7 @@ def run_pipeline(
     use_reviewer_agent: bool | None = None,
     use_synthesizer: bool | None = None,
     on_step=None,
+    cancel_event=None,
 ) -> dict:
     """Запускает граф. Используется и из консоли, и из eval_benchmark.py, и из Telegram-бота."""
     app = build_papertrace_graph()
@@ -218,19 +219,27 @@ def run_pipeline(
         "latency_sec": 0.0,
         "total_tokens": 0,
     }
-    if on_step is None:
-        return app.invoke(state)
-    merged: dict = dict(state)
-    for event in app.stream(state, stream_mode="updates"):
-        for node_name, update in event.items():
-            if isinstance(update, dict):
-                for k, v in update.items():
-                    if k in ("latency_sec", "total_tokens"):
-                        merged[k] = merged.get(k, 0) + v
-                    else:
-                        merged[k] = v
-            on_step(node_name, update or {})
-    return merged
+    prev_cancel = set_cancel_event(cancel_event)
+    try:
+        check_cancelled()
+        if on_step is None and cancel_event is None:
+            return app.invoke(state)
+        merged: dict = dict(state)
+        for event in app.stream(state, stream_mode="updates"):
+            check_cancelled()
+            for node_name, update in event.items():
+                if isinstance(update, dict):
+                    for k, v in update.items():
+                        if k in ("latency_sec", "total_tokens"):
+                            merged[k] = merged.get(k, 0) + v
+                        else:
+                            merged[k] = v
+                if on_step is not None:
+                    on_step(node_name, update or {})
+            check_cancelled()
+        return merged
+    finally:
+        set_cancel_event(prev_cancel)
 
 
 def main():

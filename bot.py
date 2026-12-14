@@ -27,7 +27,7 @@ import threading
 import time
 import urllib.parse
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 import common  # загружает .env через load_dotenv (санкционированный путь)
@@ -597,6 +597,10 @@ class ReviewJob:
     status_msg_id: int
     query: str
     consumed_day: str = ""
+    job_id: str = field(default_factory=lambda: uuid.uuid4().hex[:8])
+    cancel_event: threading.Event = field(default_factory=threading.Event)
+    cancelled: bool = False
+    refunded: bool = False
 
 
 async def run_bot() -> None:
@@ -624,6 +628,7 @@ async def run_bot() -> None:
     tracker = UsageTracker(USAGE_PATH, daily_limit=daily_limit, admin_ids=admin_ids)
     queue: asyncio.Queue[ReviewJob] = asyncio.Queue(maxsize=QUEUE_MAXSIZE)
     active_job: list[ReviewJob | None] = [None]
+    jobs_by_id: dict[str, ReviewJob] = {}
     pending_enqueues = [0]
     review_cache: collections.OrderedDict[str, tuple[str, str]] = collections.OrderedDict()
     translating_ids: set[str] = set()
@@ -632,6 +637,18 @@ async def run_bot() -> None:
     dp = Dispatcher()
     router = Router()
     dp.include_router(router)
+
+    def _refund_once(job: ReviewJob) -> None:
+        if job.refunded:
+            return
+        job.refunded = True
+        try:
+            tracker.refund(job.user_id, day=job.consumed_day)
+        except Exception as ref_err:
+            print(f"[Bot] refund error: {ref_err!r}")
+
+    def _active_queued_count() -> int:
+        return sum(1 for j in jobs_by_id.values() if not j.cancelled and j is not active_job[0])
 
     def _cache_review(key: str, query: str, raw_review: str) -> None:
         review_cache[key] = (query, raw_review)
@@ -643,6 +660,13 @@ async def run_bot() -> None:
         return InlineKeyboardMarkup(
             inline_keyboard=[
                 [InlineKeyboardButton(text="🇷🇺 Перевести на русский", callback_data=f"tr:{rev_key}")]
+            ]
+        )
+
+    def _cancel_keyboard(job_id: str) -> InlineKeyboardMarkup:
+        return InlineKeyboardMarkup(
+            inline_keyboard=[
+                [InlineKeyboardButton(text="❌ Отменить обзор", callback_data=f"cancel:{job_id}")]
             ]
         )
 
@@ -756,20 +780,25 @@ async def run_bot() -> None:
                 print(f"[Bot] usage save error: {e!r}")
                 await bot.send_message(chat_id, "⚠️ Временная ошибка хранилища квот, попробуйте позже.")
                 return
-            pos = queue.qsize() + (1 if active_job[0] is not None else 0) + pending_enqueues[0]
+            pos = _active_queued_count() + (1 if active_job[0] is not None else 0) + pending_enqueues[0]
             rem = tracker.remaining(user_id)
+            job_id = uuid.uuid4().hex[:8]
             try:
                 status_msg = await bot.send_message(
                     chat_id,
                     f"📥 <b>Тема принята:</b> {html.escape(query)}\n"
                     f"Позиция в очереди: <b>#{pos}</b> · Осталось обзоров сегодня: {rem}\n"
                     "<i>Обычно полный проверенный обзор занимает 2–4 минуты.</i>",
+                    reply_markup=_cancel_keyboard(job_id),
                 )
-                queue.put_nowait(ReviewJob(
+                job = ReviewJob(
                     user_id=user_id, chat_id=chat_id, status_msg_id=status_msg.message_id,
-                    query=query, consumed_day=consumed_day,
-                ))
+                    query=query, consumed_day=consumed_day, job_id=job_id,
+                )
+                jobs_by_id[job.job_id] = job
+                queue.put_nowait(job)
             except Exception as e:
+                jobs_by_id.pop(job_id, None)
                 print(f"[Bot] enqueue failed ({e!r}) — возвращаю лимит")
                 try:
                     tracker.refund(user_id, day=consumed_day)
@@ -778,15 +807,61 @@ async def run_bot() -> None:
         finally:
             pending_enqueues[0] = max(0, pending_enqueues[0] - 1)
 
+    async def _cancel_job(job: ReviewJob) -> str:
+        if job.cancelled:
+            return "already"
+        job.cancelled = True
+        job.cancel_event.set()
+        if active_job[0] is job:
+            await _safe_edit(
+                job.chat_id,
+                job.status_msg_id,
+                f"⏹️ <b>Останавливаю обзор:</b> {html.escape(job.query)}\n"
+                "<i>Завершаю текущий шаг (обычно несколько секунд)...</i>",
+                reply_markup=None,
+            )
+            return "running"
+        jobs_by_id.pop(job.job_id, None)
+        _refund_once(job)
+        await _safe_edit(
+            job.chat_id,
+            job.status_msg_id,
+            f"🛑 <b>Обзор отменён:</b> {html.escape(job.query)}\n"
+            "<i>Задача удалена из очереди, дневной лимит возвращён.</i>",
+            reply_markup=None,
+        )
+        try:
+            log_session({
+                "user_id": job.user_id,
+                "query": job.query,
+                "status": "cancelled_queued",
+                "latency_sec": 0.0,
+            })
+        except Exception as log_err:
+            print(f"[Bot] cancel log_session error: {log_err!r}")
+        return "queued"
+
     async def _worker() -> None:
         loop = asyncio.get_running_loop()
         while True:
             job = await queue.get()
+            if job.cancelled or job.cancel_event.is_set():
+                jobs_by_id.pop(job.job_id, None)
+                _refund_once(job)
+                queue.task_done()
+                continue
             active_job[0] = job
             t0 = time.time()
             done_evt = threading.Event()
             pending_edits: set[asyncio.Task[Any]] = set()
             seen_steps: list[tuple[str, int]] = []
+
+            async def _flush_pending_edits() -> None:
+                if pending_edits:
+                    for t in list(pending_edits):
+                        t.cancel()
+                    await asyncio.gather(*list(pending_edits), return_exceptions=True)
+                    pending_edits.clear()
 
             try:
                 await _safe_edit(
@@ -794,6 +869,7 @@ async def run_bot() -> None:
                     job.status_msg_id,
                     f"🔬 <b>Запускаю конвейер PaperTrace:</b> {html.escape(job.query)}\n\n"
                     "1/6 🛡️ Проверка безопасности запроса...",
+                    reply_markup=_cancel_keyboard(job.job_id),
                 )
                 last_edit = [time.time()]
 
@@ -807,7 +883,7 @@ async def run_bot() -> None:
                     _done: threading.Event = done_evt,
                     _edits: set[asyncio.Task[Any]] = pending_edits,
                 ) -> None:
-                    if _done.is_set():
+                    if _done.is_set() or _job.cancelled or _job.cancel_event.is_set():
                         return
                     label = STEP_LABELS.get(node_name, f"• {node_name}")
                     idx = next((i for i, (lbl, _) in enumerate(_seen) if lbl == label), None)
@@ -828,9 +904,14 @@ async def run_bot() -> None:
                         )
 
                         def _schedule(txt: str = progress_text, j: ReviewJob = _job) -> None:
-                            if _done.is_set():
+                            if _done.is_set() or j.cancelled or j.cancel_event.is_set():
                                 return
-                            t = loop.create_task(_safe_edit(j.chat_id, j.status_msg_id, txt))
+                            t = loop.create_task(
+                                _safe_edit(
+                                    j.chat_id, j.status_msg_id, txt,
+                                    reply_markup=_cancel_keyboard(j.job_id),
+                                )
+                            )
                             _edits.add(t)
                             t.add_done_callback(_edits.discard)
 
@@ -839,14 +920,15 @@ async def run_bot() -> None:
                         except RuntimeError:
                             pass
 
-                result = await asyncio.to_thread(run_pipeline, job.query, True, True, on_step=_on_step)
+                result = await asyncio.to_thread(
+                    run_pipeline, job.query, True, True,
+                    on_step=_on_step, cancel_event=job.cancel_event,
+                )
+                if job.cancelled or job.cancel_event.is_set():
+                    raise common.PipelineCancelled("cancelled")
                 done_evt.set()
                 # Дожидаемся/отменяем незавершённые фоновые правки прогресса, чтобы они не затёрли финальный обзор
-                if pending_edits:
-                    for t in list(pending_edits):
-                        t.cancel()
-                    await asyncio.gather(*list(pending_edits), return_exceptions=True)
-                    pending_edits.clear()
+                await _flush_pending_edits()
 
                 parsed_final = parse_cited_claims(result.get("final_review", ""))
                 status = (
@@ -889,19 +971,37 @@ async def run_bot() -> None:
                         print(f"[Bot] PDF cache pruned: -{removed} files, remaining {rem_mb} MB")
                 except Exception as prune_err:
                     print(f"[Bot] prune_pdf_cache error: {prune_err!r}")
+            except common.PipelineCancelled:
+                done_evt.set()
+                await _flush_pending_edits()
+                _refund_once(job)
+                print(f"[Bot] pipeline cancelled by user={job.user_id} | query={job.query!r}")
+                await _safe_edit(
+                    job.chat_id,
+                    job.status_msg_id,
+                    f"🛑 <b>Обзор отменён:</b> {html.escape(job.query)}\n"
+                    "<i>Прогон остановлен, дневной лимит возвращён.</i>",
+                    fallback_to_send=True,
+                    reply_markup=None,
+                )
+                try:
+                    log_session({
+                        "user_id": job.user_id,
+                        "query": job.query,
+                        "status": "cancelled",
+                        "latency_sec": round(time.time() - t0, 1),
+                    })
+                except Exception as log_err:
+                    print(f"[Bot] cancel log_session failed: {log_err!r}")
             except asyncio.CancelledError:
                 done_evt.set()
-                try:
-                    tracker.refund(job.user_id, day=job.consumed_day)
-                except Exception:
-                    pass
+                job.cancel_event.set()
+                _refund_once(job)
                 raise
             except Exception as e:
                 done_evt.set()
-                try:
-                    tracker.refund(job.user_id, day=job.consumed_day)
-                except Exception as ref_err:
-                    print(f"[Bot] refund error: {ref_err!r}")
+                await _flush_pending_edits()
+                _refund_once(job)
                 err_info = classify_bot_error(e, context="pipeline")
                 print(f"{err_info.log_line} | query={job.query!r}")
                 await _safe_edit(
@@ -909,6 +1009,7 @@ async def run_bot() -> None:
                     job.status_msg_id,
                     err_info.user_html,
                     fallback_to_send=True,
+                    reply_markup=None,
                 )
                 try:
                     log_session({
@@ -925,6 +1026,7 @@ async def run_bot() -> None:
                     print(f"[Bot] error log_session failed: {log_err!r}")
             finally:
                 done_evt.set()
+                jobs_by_id.pop(job.job_id, None)
                 active_job[0] = None
                 queue.task_done()
 
@@ -937,6 +1039,7 @@ async def run_bot() -> None:
             "Каждое утверждение сверяется кодом с конкретной страницей скачанного PDF — ссылка ведёт прямо на неё.\n\n"
             "<b>Как пользоваться:</b>\n"
             "• Напишите тему обзора (лучше на английском) или команду <code>/review &lt;тема&gt;</code>\n"
+            "• <code>/cancel</code> — остановить текущий обзор или убрать запрос из очереди\n"
             "• <code>/status</code> — очередь и ваш остаток лимита\n"
             f"• Лимит: {tracker.daily_limit} обзора/день (осталось сегодня: <b>{rem}</b>)\n\n"
             "Или нажмите готовый пример ниже:",
@@ -948,6 +1051,7 @@ async def run_bot() -> None:
         await message.answer(
             "<b>Команды PaperTrace:</b>\n"
             "• <code>/review &lt;тема&gt;</code> — запустить полный конвейер (поиск → фильтр надёжности → верификация по PDF → синтез)\n"
+            "• <code>/cancel</code> — остановить текущий обзор или удалить свой запрос из очереди (лимит вернётся)\n"
             "• <code>/status</code> — текущая очередь и остаток дневного лимита\n"
             "• Можно просто отправить тему обычным сообщением.\n\n"
             "Каждая цитата <code>[arXiv:ID, стр. N]</code> кликабельна и открывает нужную страницу PDF."
@@ -960,9 +1064,67 @@ async def run_bot() -> None:
         await message.answer(
             f"📊 <b>Статус PaperTrace:</b>\n"
             f"• Воркер: {busy}\n"
-            f"• В очереди: {queue.qsize()} / {QUEUE_MAXSIZE}\n"
+            f"• В очереди: {_active_queued_count()} / {QUEUE_MAXSIZE}\n"
             f"• Ваш остаток на сегодня: <b>{tracker.remaining(uid)}</b> из {tracker.daily_limit}"
         )
+
+    @router.message(Command("cancel"))
+    async def cmd_cancel(message: Message) -> None:
+        uid = message.from_user.id if message.from_user else 0
+        chat_id = message.chat.id
+        is_adm = tracker.is_admin(uid)
+        targets = [
+            j for j in list(jobs_by_id.values())
+            if not j.cancelled and j.chat_id == chat_id and (j.user_id == uid or is_adm)
+        ]
+        if not targets:
+            await message.answer("ℹ️ У вас нет активных или стоящих в очереди обзоров.")
+            return
+        stopped = 0
+        queued = 0
+        for job in targets:
+            res = await _cancel_job(job)
+            if res == "running":
+                stopped += 1
+            elif res == "queued":
+                queued += 1
+        parts = []
+        if stopped:
+            parts.append(f"останавливаю активный прогон ({stopped})")
+        if queued:
+            parts.append(f"удалено из очереди ({queued})")
+        if parts:
+            await message.answer("🛑 " + ", ".join(parts).capitalize() + ".")
+
+    @router.callback_query(F.data.startswith("cancel:"))
+    async def cb_cancel(callback: CallbackQuery) -> None:
+        if not callback.message:
+            await callback.answer()
+            return
+        job_id = (callback.data or "")[7:]
+        job = jobs_by_id.get(job_id)
+        if job is None or job.cancelled:
+            await callback.answer("Этот обзор уже завершён или отменён.")
+            try:
+                await bot.edit_message_reply_markup(
+                    chat_id=callback.message.chat.id,
+                    message_id=callback.message.message_id,
+                    reply_markup=None,
+                )
+            except Exception:
+                pass
+            return
+        uid = callback.from_user.id
+        if job.user_id != uid and not tracker.is_admin(uid):
+            await callback.answer("Вы можете отменить только свой обзор.", show_alert=True)
+            return
+        res = await _cancel_job(job)
+        if res == "running":
+            await callback.answer("Останавливаю обзор...")
+        elif res == "queued":
+            await callback.answer("Запрос удалён из очереди, лимит возвращён.")
+        else:
+            await callback.answer("Обзор уже отменён.")
 
     @router.message(Command("review"))
     async def cmd_review(message: Message) -> None:
@@ -1084,7 +1246,8 @@ async def run_bot() -> None:
         while not queue.empty():
             try:
                 leftover = queue.get_nowait()
-                tracker.refund(leftover.user_id, day=leftover.consumed_day)
+                leftover.cancel_event.set()
+                _refund_once(leftover)
                 queue.task_done()
             except Exception:
                 break

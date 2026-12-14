@@ -56,6 +56,42 @@ def parse_bool(val) -> bool | None:
 
 _AUTH_ERROR_STATUSES = {401, 403}
 _NON_RETRYABLE_STATUSES = {400, 401, 403, 404, 422}
+
+
+class PipelineCancelled(BaseException):
+    """Отмена выполняющегося обзора (не перехватывается except Exception внутри узлов графа)."""
+
+
+_CANCEL_LOCAL = threading.local()
+
+
+def set_cancel_event(ev: threading.Event | None) -> threading.Event | None:
+    """Устанавливает thread-local флаг отмены для текущего потока выполнения конвейера."""
+    prev = getattr(_CANCEL_LOCAL, "event", None)
+    _CANCEL_LOCAL.event = ev
+    return prev
+
+
+def check_cancelled() -> None:
+    """Прерывает выполнение текущего потока, если запрошена отмена."""
+    ev = getattr(_CANCEL_LOCAL, "event", None)
+    if ev is not None and ev.is_set():
+        raise PipelineCancelled("cancelled")
+
+
+def _sleep_or_cancel(seconds: float) -> None:
+    """Ждёт seconds или мгновенно прерывается при отмене текущего потока."""
+    if seconds <= 0:
+        check_cancelled()
+        return
+    ev = getattr(_CANCEL_LOCAL, "event", None)
+    if ev is not None:
+        if ev.wait(seconds):
+            raise PipelineCancelled("cancelled")
+    else:
+        time.sleep(seconds)
+
+
 _MODEL_COOLDOWN_UNTIL: Dict[str, float] = {}
 _COOLDOWN_LOCK = threading.Lock()
 # По умолчанию фолбэк ВЫКЛЮЧЕН, чтобы eval_benchmark / абляции / Red-Team всегда шли строго
@@ -121,13 +157,15 @@ class FallbackLLM:
         last_err: Exception | None = None
         retryable_err: Exception | None = None
         for idx, (model_name, client) in enumerate(candidates):
+            check_cancelled()
             try:
                 resp = client.invoke(messages)
                 self.last_used_model = model_name
                 with _COOLDOWN_LOCK:
                     _MODEL_COOLDOWN_UNTIL.pop(model_name, None)
+                check_cancelled()
                 return resp
-            except KeyboardInterrupt:
+            except (KeyboardInterrupt, PipelineCancelled):
                 raise
             except Exception as e:
                 last_err = e
@@ -207,10 +245,12 @@ def ask(llm, system: str, user: str, *, sleep_sec: float | None = None) -> Tuple
     from langchain_core.messages import HumanMessage, SystemMessage
     resp = None
     for attempt in range(4):
+        check_cancelled()
         try:
             resp = llm.invoke([SystemMessage(content=system), HumanMessage(content=user)])
+            check_cancelled()
             break
-        except KeyboardInterrupt:
+        except (KeyboardInterrupt, PipelineCancelled):
             raise
         except Exception as e:
             status = getattr(e, "status_code", None)
@@ -218,7 +258,7 @@ def ask(llm, system: str, user: str, *, sleep_sec: float | None = None) -> Tuple
                 raise
             wait = 5 * (2 ** attempt)  # 5, 10, 20 с
             print(f"[LLM] {type(e).__name__}, ретрай через {wait} с")
-            time.sleep(wait)
+            _sleep_or_cancel(wait)
     assert resp is not None
     meta = getattr(resp, "usage_metadata", None) or {}
     resp_meta = getattr(resp, "response_metadata", None) or {}
@@ -232,7 +272,7 @@ def ask(llm, system: str, user: str, *, sleep_sec: float | None = None) -> Tuple
         except ValueError:
             pause = 0.0
     if pause > 0:
-        time.sleep(pause)  # защита от лимитов шлюза
+        _sleep_or_cancel(pause)  # защита от лимитов шлюза
     return str(resp.content), int(tokens or 0)
 
 
