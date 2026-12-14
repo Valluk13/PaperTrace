@@ -227,6 +227,26 @@ class TestBotPersistenceAndCache(unittest.TestCase):
         self.assertEqual(tr, "")
         self.assertEqual(err, "citation_mismatch")
 
+        # Утечка китайских иероглифов (типичный артефакт Qwen) -> cjk_leak
+        cjk_bad = "Факт A 导向执行反馈 [arXiv:2411.14199, стр. 3]. Факт B [arXiv:2502.11306, стр. 7]."
+        with patch.object(bot.common, "ask", return_value=(cjk_bad, 420)):
+            tr, tok, err = bot.translate_review_to_ru(object(), src)
+        self.assertEqual(tr, "")
+        self.assertEqual(tok, 420)
+        self.assertEqual(err, "cjk_leak")
+
+        # get_translate_llm предпочитает Gemini / Llama вместо Qwen для EN->RU
+        env = {
+            "LLM_API_KEY": "test-key",
+            "LLM_BASE_URL": "https://example.invalid/v1",
+            "LLM_MODEL": "qwen/qwen-2.5-72b-instruct",
+            "LLM_FALLBACK_MODELS": "meta-llama/llama-3.3-70b-instruct,google/gemini-2.5-flash-lite",
+        }
+        with patch.dict(os.environ, env, clear=False):
+            tllm = bot.get_translate_llm()
+        self.assertIsInstance(tllm, bot.common.FallbackLLM)
+        self.assertEqual(tllm.clients[0][0], "google/gemini-2.5-flash-lite")
+
         # Сбой LLM -> llm_error + заполненный error_out с ID ошибки
         err_box = []
         with patch.object(bot.common, "ask", side_effect=RuntimeError("Error code: 503 - Провайдер временно недоступен")):

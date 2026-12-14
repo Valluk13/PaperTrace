@@ -47,14 +47,20 @@ PROGRESS_MIN_INTERVAL_SEC = 2.0
 REVIEW_CACHE_MAX = 200
 
 TRANSLATE_RU_SYSTEM = (
-    "Ты научный переводчик. Переведи готовый проверенный фрагмент литературного обзора "
-    "с английского на ясный академический русский язык.\n"
+    "Ты технический редактор и переводчик научных текстов по Computer Science / AI.\n"
+    "Переведи готовый проверенный обзор с английского на ясный, живой и грамотный русский язык "
+    "так, чтобы его было легко и приятно читать в Telegram.\n"
     "Строгие правила:\n"
-    "1. Сохрани КАЖДУЮ цитату [arXiv:ID, стр. N] в ТОЧНОМ исходном виде (тот же ID, та же страница, то же количество цитат). "
-    "Не удаляй, не добавляй, не объединяй и не меняй ссылки.\n"
-    "2. Переведи заголовки разделов, сохранив обрамление **Заголовок** на отдельной строке.\n"
-    "3. Не добавляй новых фактов, чисел, оценок или комментариев от себя.\n"
-    "4. Верни ТОЛЬКО переведённый текст обзора без вводных фраз."
+    "1. Сохрани КАЖДУЮ цитату [arXiv:ID, стр. N] в ТОЧНОМ исходном виде (тот же ID, та же страница, "
+    "то же количество цитат). Не удаляй, не добавляй, не объединяй и не меняй ссылки.\n"
+    "2. Оформление для читаемости: заголовки разделов выделяй **Заголовок** на отдельной строке, "
+    "а каждый отдельный тезис внутри раздела начинай с новой строки маркером «• » (коротко и ясно). "
+    "Убирай повторяющиеся канцеляризмы «Кроме того, ...», «Более того, ...», «Заметим, что ...».\n"
+    "3. Переводи по смыслу, без дословных калек и грамматических ошибок: устоявшиеся термины "
+    "(harness, LLM, RAG, prompt, benchmark, baseline, agent) оставляй естественными или переводи понятно "
+    "(не пиши корявых калек вроде «сиблинги»).\n"
+    "4. СТРОГО ЗАПРЕЩЕНЫ любые китайские, японские или корейские иероглифы.\n"
+    "5. Не добавляй новых фактов, чисел или оценок от себя. Верни ТОЛЬКО переведённый обзор."
 )
 
 TRANSLATE_DISCLAIMER_HTML = (
@@ -82,6 +88,7 @@ DEMO_TOPICS = (
 )
 
 _BOLD_LINE_RE = re.compile(r"^\*\*([^*\n]{2,120})\*\*$", re.MULTILINE)
+_CJK_RE = re.compile(r"[\u4e00-\u9fff\u3400-\u4dbf\u3040-\u30ff\uac00-\ud7af]")
 
 
 # ---------------------------------------------------------------------------
@@ -185,13 +192,57 @@ def format_review_html(result: dict[str, Any], query: str) -> str:
     return header + body_html + "\n\n" + "\n".join(footer_lines)
 
 
+def get_translate_llm() -> Any:
+    """Возвращает модель для EN->RU перевода: предпочитает Gemini/Llama (без утечки иероглифов Qwen),
+    с автоматическим откатом на основную цепочку common.get_llm()."""
+    api_key = (os.getenv("LLM_API_KEY") or "").strip()
+    base_url = (os.getenv("LLM_BASE_URL") or "").strip()
+    primary = (os.getenv("LLM_MODEL") or "").strip()
+    if not api_key or not base_url:
+        return common.get_llm()
+
+    explicit = (os.getenv("TRANSLATE_MODEL") or "").strip()
+    fallbacks = common.parse_fallback_models(os.getenv("LLM_FALLBACK_MODELS"), primary=primary)
+    preferred: list[str] = []
+    if explicit:
+        preferred.append(explicit)
+    # Gemini и Llama дают заметно более чистый русский перевод без CJK-артефактов
+    for m in fallbacks:
+        if "gemini" in m.lower() and m not in preferred:
+            preferred.append(m)
+    for m in fallbacks:
+        if "qwen" not in m.lower() and m not in preferred:
+            preferred.append(m)
+    for m in [primary, *fallbacks]:
+        if m and m not in preferred:
+            preferred.append(m)
+
+    if not preferred or (len(preferred) == 1 and preferred[0] == primary):
+        return common.get_llm()
+
+    from langchain_openai import ChatOpenAI
+    from pydantic import SecretStr
+
+    clients = [
+        (
+            m,
+            ChatOpenAI(
+                api_key=SecretStr(api_key), base_url=base_url, model=m,
+                temperature=0.0, timeout=90, max_retries=0,
+            ),
+        )
+        for m in preferred
+    ]
+    return common.FallbackLLM(clients, cooldown_sec=180.0)
+
+
 def translate_review_to_ru(
     llm: Any,
     review_text: str,
     *,
     error_out: list[BotErrorInfo] | None = None,
 ) -> tuple[str, int, str]:
-    """Переводит проверенный EN-обзор на русский и детерминированно проверяет сохранность всех цитат."""
+    """Переводит проверенный EN-обзор на русский и проверяет сохранность цитат и отсутствие иероглифов."""
     src = (review_text or "").strip()
     if not src or llm is None:
         return "", 0, "empty"
@@ -211,6 +262,9 @@ def translate_review_to_ru(
     translated = (translated or "").strip()
     if not translated:
         return "", int(tokens or 0), "empty"
+
+    if _CJK_RE.search(translated):
+        return "", int(tokens or 0), "cjk_leak"
 
     dst_cites = collections.Counter((aid, page) for _, aid, page in parse_cited_claims(translated))
     if dst_cites != src_cites:
@@ -947,7 +1001,7 @@ async def run_bot() -> None:
             query, raw_review = review_cache[rev_key]
             err_box: list[BotErrorInfo] = []
             translated, tokens, err = await asyncio.to_thread(
-                translate_review_to_ru, common.get_llm(), raw_review, error_out=err_box,
+                translate_review_to_ru, get_translate_llm(), raw_review, error_out=err_box,
             )
             if err or not translated:
                 if err == "citation_mismatch":
@@ -958,6 +1012,14 @@ async def run_bot() -> None:
                         "при переводе изменились ID статей или номера страниц. "
                         "Ориентируйтесь на проверенный английский оригинал выше.\n"
                         f"<i>Код: <code>TRANSLATE_CITATION_MISMATCH</code> · ID: <code>{eid}</code></i>"
+                    )
+                elif err == "cjk_leak":
+                    eid = generate_error_id()
+                    print(f"[Bot][{eid}] context=translate code=TRANSLATE_CJK_LEAK query={query!r}")
+                    msg = (
+                        "⚠️ <b>Перевод отклонён проверкой качества:</b> модель вставила посторонние символы. "
+                        "Нажмите кнопку ещё раз или используйте английский оригинал выше.\n"
+                        f"<i>Код: <code>TRANSLATE_CJK_LEAK</code> · ID: <code>{eid}</code></i>"
                     )
                 elif err_box:
                     msg = err_box[0].user_html
