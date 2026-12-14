@@ -4,8 +4,10 @@ import sys
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from common import (ask, extract_json, format_claims, normalize_arxiv_id, normalize_text,
-                    parse_bool, parse_cited_claims, quote_in_text)
+from common import (FallbackLLM, ask, enable_runtime_fallback, extract_json, format_claims,
+                    get_llm, is_runtime_fallback_enabled, normalize_arxiv_id, normalize_text,
+                    parse_bool, parse_cited_claims, parse_fallback_models, quote_in_text,
+                    reset_model_cooldowns)
 
 
 class TestCommon(unittest.TestCase):
@@ -103,6 +105,113 @@ class TestCommon(unittest.TestCase):
         with self.assertRaises(_Err401):
             ask(_BadLLM(), "sys", "usr", sleep_sec=0)
         self.assertEqual(calls[0], 1, "401 не должен ретраиться 4 раза")
+
+    def test_parse_fallback_models_dedup_and_clean(self):
+        self.assertEqual(
+            parse_fallback_models(" m2 , , m1, m3, m2 ", primary="m1"),
+            ["m2", "m3"],
+        )
+        self.assertEqual(parse_fallback_models("", primary="m1"), [])
+
+    def test_fallback_llm_failover_cooldown_and_auth_stop(self):
+        reset_model_cooldowns()
+        self.addCleanup(reset_model_cooldowns)
+
+        class _Err503(Exception):
+            status_code = 503
+
+        class _Err401(Exception):
+            status_code = 401
+
+        class _Resp:
+            def __init__(self, text):
+                self.content = text
+                self.usage_metadata = {"total_tokens": 12}
+                self.response_metadata = {}
+
+        log: list[str] = []
+
+        class _Flaky:
+            def __init__(self, name, fail_exc=None):
+                self.name = name
+                self.fail_exc = fail_exc
+
+            def invoke(self, _msgs):
+                log.append(self.name)
+                if self.fail_exc is not None:
+                    raise self.fail_exc
+                return _Resp(f"from:{self.name}")
+
+        c1 = _Flaky("qwen", _Err503("503"))
+        c2 = _Flaky("llama", _Err503("503"))
+        c3 = _Flaky("gemini", None)
+        chain = FallbackLLM([("qwen", c1), ("llama", c2), ("gemini", c3)], cooldown_sec=60.0)
+
+        # 1-й вызов: qwen (503) -> llama (503) -> gemini (OK)
+        out1, tok1 = ask(chain, "sys", "usr", sleep_sec=0)
+        self.assertEqual(out1, "from:gemini")
+        self.assertEqual(tok1, 12)
+        self.assertEqual(chain.model_name, "gemini")
+        self.assertEqual(log, ["qwen", "llama", "gemini"])
+
+        # 2-й вызов в окне cooldown: сразу идёт на gemini без повторных 503 на qwen/llama
+        log.clear()
+        out2, _ = ask(chain, "sys", "usr", sleep_sec=0)
+        self.assertEqual(out2, "from:gemini")
+        self.assertEqual(log, ["gemini"])
+
+        # После сброса cooldown и восстановления qwen снова выбирается основная модель
+        reset_model_cooldowns()
+        c1.fail_exc = None
+        log.clear()
+        out3, _ = ask(chain, "sys", "usr", sleep_sec=0)
+        self.assertEqual(out3, "from:qwen")
+        self.assertEqual(log, ["qwen"])
+
+        # Ошибка авторизации 401 НЕ переключает модели и не ретраится
+        reset_model_cooldowns()
+        c1.fail_exc = _Err401("bad key")
+        log.clear()
+        with self.assertRaises(_Err401):
+            ask(chain, "sys", "usr", sleep_sec=0)
+        self.assertEqual(log, ["qwen"])
+
+        # Ошибка не-ASCII заголовка UnicodeEncodeError тоже останавливается сразу без перебора моделей
+        reset_model_cooldowns()
+        c1.fail_exc = UnicodeEncodeError("ascii", "Bearer ключ", 7, 11, "ordinal not in range(128)")
+        log.clear()
+        with self.assertRaises(UnicodeEncodeError):
+            ask(chain, "sys", "usr", sleep_sec=0)
+        self.assertEqual(log, ["qwen"])
+
+    def test_runtime_fallback_opt_in_and_judges_never_fallback(self):
+        from unittest.mock import patch
+
+        prev = is_runtime_fallback_enabled()
+        self.addCleanup(enable_runtime_fallback, prev)
+
+        env = {
+            "LLM_API_KEY": "test-key",
+            "LLM_BASE_URL": "https://example.invalid/v1",
+            "LLM_MODEL": "qwen/qwen-2.5-72b-instruct",
+            "LLM_FALLBACK_MODELS": "meta-llama/llama-3.3-70b-instruct,google/gemini-2.5-flash-lite",
+            "JUDGE_MODEL": "meta-llama/llama-3.3-70b-instruct",
+        }
+        with patch.dict(os.environ, env, clear=False):
+            enable_runtime_fallback(False)
+            self.assertNotIsInstance(get_llm("main"), FallbackLLM)
+            self.assertNotIsInstance(get_llm("judge"), FallbackLLM)
+
+            enable_runtime_fallback(True)
+            main_llm = get_llm("main")
+            self.assertIsInstance(main_llm, FallbackLLM)
+            self.assertEqual([m for m, _ in main_llm.clients], [
+                "qwen/qwen-2.5-72b-instruct",
+                "meta-llama/llama-3.3-70b-instruct",
+                "google/gemini-2.5-flash-lite",
+            ])
+            # Судьи НИКОГДА не используют фолбэк даже при включённом runtime fallback
+            self.assertNotIsInstance(get_llm("judge"), FallbackLLM)
 
 
 if __name__ == "__main__":

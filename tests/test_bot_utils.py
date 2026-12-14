@@ -227,16 +227,55 @@ class TestBotPersistenceAndCache(unittest.TestCase):
         self.assertEqual(tr, "")
         self.assertEqual(err, "citation_mismatch")
 
-        # Сбой LLM -> llm_error
-        with patch.object(bot.common, "ask", side_effect=RuntimeError("timeout")):
-            tr, tok, err = bot.translate_review_to_ru(object(), src)
+        # Сбой LLM -> llm_error + заполненный error_out с ID ошибки
+        err_box = []
+        with patch.object(bot.common, "ask", side_effect=RuntimeError("Error code: 503 - Провайдер временно недоступен")):
+            tr, tok, err = bot.translate_review_to_ru(object(), src, error_out=err_box)
         self.assertEqual(tr, "")
         self.assertEqual(tok, 0)
         self.assertEqual(err, "llm_error")
+        self.assertEqual(len(err_box), 1)
+        self.assertEqual(err_box[0].code, "LLM_PROVIDER_UNAVAILABLE")
+        self.assertEqual(err_box[0].http_status, 503)
+        self.assertTrue(err_box[0].error_id.startswith("PT-"))
 
         # Пустой текст или без цитат -> empty
         tr, tok, err = bot.translate_review_to_ru(object(), "No citations here.")
         self.assertEqual((tr, tok, err), ("", 0, "empty"))
+
+    def test_classify_bot_error_categories_and_secret_scrubbing(self):
+        class _ApiErr(Exception):
+            def __init__(self, msg, status_code=None):
+                super().__init__(msg)
+                self.status_code = status_code
+
+        e503 = bot.classify_bot_error(_ApiErr("Service unavailable", 503), error_id="PT-TEST-503")
+        self.assertEqual(e503.code, "LLM_PROVIDER_UNAVAILABLE")
+        self.assertEqual(e503.http_status, 503)
+        self.assertIn("LLM_PROVIDER_UNAVAILABLE / HTTP 503", e503.user_html)
+        self.assertIn("PT-TEST-503", e503.user_html)
+        self.assertIn("Лимит возвращён", e503.user_html)
+
+        e429 = bot.classify_bot_error(_ApiErr("Rate limit exceeded", 429))
+        self.assertEqual(e429.code, "LLM_RATE_LIMIT")
+
+        e401 = bot.classify_bot_error(
+            UnicodeEncodeError("ascii", "Bearer secret_token_12345", 7, 11, "ordinal"),
+            context="translate",
+        )
+        self.assertEqual(e401.code, "LLM_AUTH_OR_QUOTA")
+        self.assertNotIn("secret_token_12345", e401.log_line)
+        self.assertIn("Bearer ***", e401.log_line)
+        self.assertNotIn("Лимит возвращён", e401.user_html)
+
+        eto = bot.classify_bot_error(TimeoutError("Read timed out"))
+        self.assertEqual(eto.code, "LLM_TIMEOUT")
+
+        enet = bot.classify_bot_error(ConnectionError("arXiv connection reset"))
+        self.assertEqual(enet.code, "NETWORK_OR_ARXIV_ERROR")
+
+        eint = bot.classify_bot_error(ValueError("unexpected null"))
+        self.assertEqual(eint.code, "INTERNAL_ERROR")
 
 
 if __name__ == "__main__":

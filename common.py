@@ -4,9 +4,10 @@
 import json
 import os
 import re
+import threading
 import time
 import unicodedata
-from typing import Dict, List, Tuple
+from typing import Any, Dict, List, Tuple
 
 try:  # .env подхватывается автоматически, если установлен python-dotenv
     from dotenv import load_dotenv
@@ -53,11 +54,107 @@ def parse_bool(val) -> bool | None:
     return None
 
 
-def get_llm(role: str = "main"):
+_AUTH_ERROR_STATUSES = {401, 403}
+_NON_RETRYABLE_STATUSES = {400, 401, 403, 404, 422}
+_MODEL_COOLDOWN_UNTIL: Dict[str, float] = {}
+_COOLDOWN_LOCK = threading.Lock()
+# По умолчанию фолбэк ВЫКЛЮЧЕН, чтобы eval_benchmark / абляции / Red-Team всегда шли строго
+# на одной модели (qwen/qwen-2.5-72b-instruct) без примеси других семейств.
+# Включается явно только в продакшн-рантайме Telegram-бота через enable_runtime_fallback(True).
+_FALLBACK_ENABLED: bool = False
+
+
+def enable_runtime_fallback(enabled: bool = True) -> None:
+    """Включает/выключает авто-переключение моделей для role='main' (только продакшн-бот)."""
+    global _FALLBACK_ENABLED
+    _FALLBACK_ENABLED = bool(enabled)
+
+
+def is_runtime_fallback_enabled() -> bool:
+    return _FALLBACK_ENABLED
+
+
+def parse_fallback_models(raw: str | None, primary: str = "") -> List[str]:
+    """Разбирает список резервных моделей (через запятую), убирая пустые значения и дубли."""
+    seen = {primary.strip()} if primary and primary.strip() else set()
+    out: List[str] = []
+    for part in (raw or "").split(","):
+        m = part.strip()
+        if m and m not in seen:
+            seen.add(m)
+            out.append(m)
+    return out
+
+
+def reset_model_cooldowns() -> None:
+    """Сбрасывает таймеры cooldown всех моделей (для тестов и ручного сброса)."""
+    with _COOLDOWN_LOCK:
+        _MODEL_COOLDOWN_UNTIL.clear()
+
+
+class FallbackLLM:
+    """Цепочка моделей для role='main': при 503/5xx/429 автоматически переключается на резерв с cooldown."""
+
+    def __init__(self, clients: List[Tuple[str, Any]], cooldown_sec: float = 180.0):
+        if not clients:
+            raise ValueError("FallbackLLM requires at least one (model_name, client) pair")
+        self.clients = list(clients)
+        self.cooldown_sec = max(0.0, float(cooldown_sec))
+        self.last_used_model = self.clients[0][0]
+
+    @property
+    def model_name(self) -> str:
+        return self.last_used_model
+
+    def _ordered_candidates(self, now: float) -> List[Tuple[str, Any]]:
+        with _COOLDOWN_LOCK:
+            ready = [(m, c) for m, c in self.clients if _MODEL_COOLDOWN_UNTIL.get(m, 0.0) <= now]
+            cooling = sorted(
+                [(m, c) for m, c in self.clients if _MODEL_COOLDOWN_UNTIL.get(m, 0.0) > now],
+                key=lambda mc: _MODEL_COOLDOWN_UNTIL.get(mc[0], 0.0),
+            )
+        return ready + cooling
+
+    def invoke(self, messages: Any) -> Any:
+        now = time.monotonic()
+        candidates = self._ordered_candidates(now)
+        last_err: Exception | None = None
+        retryable_err: Exception | None = None
+        for idx, (model_name, client) in enumerate(candidates):
+            try:
+                resp = client.invoke(messages)
+                self.last_used_model = model_name
+                with _COOLDOWN_LOCK:
+                    _MODEL_COOLDOWN_UNTIL.pop(model_name, None)
+                return resp
+            except KeyboardInterrupt:
+                raise
+            except Exception as e:
+                last_err = e
+                status = getattr(e, "status_code", None)
+                if isinstance(e, UnicodeEncodeError) or status in _AUTH_ERROR_STATUSES:
+                    raise
+                if status not in _NON_RETRYABLE_STATUSES:
+                    retryable_err = e
+                if self.cooldown_sec > 0:
+                    with _COOLDOWN_LOCK:
+                        _MODEL_COOLDOWN_UNTIL[model_name] = time.monotonic() + self.cooldown_sec
+                if idx + 1 < len(candidates):
+                    next_model = candidates[idx + 1][0]
+                    print(
+                        f"[LLM] {model_name} сбой ({type(e).__name__}: {status or 'err'}) "
+                        f"-> переключаюсь на {next_model}"
+                    )
+        raise retryable_err or last_err  # type: ignore[misc]
+
+
+def get_llm(role: str = "main", *, allow_fallback: bool | None = None):
     """Роли: main (LLM_*), judge (JUDGE_*), judge2 (JUDGE2_*), arbiter (ARBITER_*), redteam (REDTEAM_*).
     API_KEY и BASE_URL наследуются от JUDGE_* / LLM_* (один шлюз polza), но для судейских ролей
-    модель НИКОГДА не падает обратно на LLM_MODEL — это защищает независимость судьи.
-    Возвращает None, если ключ или модель не заданы."""
+    модель НИКОГДА не падает обратно на LLM_MODEL и не использует LLM_FALLBACK_MODELS — это защищает
+    независимость и воспроизводимость судьи. Для role='main' фолбэк активируется только при
+    allow_fallback=True или после enable_runtime_fallback(True) (используется в bot.py; все
+    бенчмарковые скрипты остаются строго одномодельными на qwen). Возвращает None, если ключ/модель не заданы."""
     if role not in _ROLE_PREFIX:
         raise ValueError(f"Unknown LLM role: {role!r} (expected one of {sorted(_ROLE_PREFIX)})")
     prefix = _ROLE_PREFIX[role]
@@ -78,11 +175,30 @@ def get_llm(role: str = "main"):
     from pydantic import SecretStr
     req_timeout = 150 if role == "arbiter" else 90
     # max_retries=0: ретраями управляет только ask(), без умножения 4x4=16 на зависшем шлюзе.
-    return ChatOpenAI(api_key=SecretStr(api_key), base_url=base_url, model=model,
-                      temperature=0.0, timeout=req_timeout, max_retries=0)
-
-
-_NON_RETRYABLE_STATUSES = {400, 401, 403, 404, 422}
+    primary_client = ChatOpenAI(
+        api_key=SecretStr(api_key), base_url=base_url, model=model,
+        temperature=0.0, timeout=req_timeout, max_retries=0,
+    )
+    use_fallback = _FALLBACK_ENABLED if allow_fallback is None else bool(allow_fallback)
+    if role == "main" and use_fallback:
+        fallbacks = parse_fallback_models(os.getenv("LLM_FALLBACK_MODELS"), primary=model)
+        if fallbacks:
+            try:
+                cooldown_sec = float((os.getenv("LLM_FALLBACK_COOLDOWN_SEC") or "180").strip() or 180)
+            except ValueError:
+                cooldown_sec = 180.0
+            clients = [(model, primary_client)] + [
+                (
+                    fb_model,
+                    ChatOpenAI(
+                        api_key=SecretStr(api_key), base_url=base_url, model=fb_model,
+                        temperature=0.0, timeout=req_timeout, max_retries=0,
+                    ),
+                )
+                for fb_model in fallbacks
+            ]
+            return FallbackLLM(clients, cooldown_sec=cooldown_sec)
+    return primary_client
 
 
 def ask(llm, system: str, user: str, *, sleep_sec: float | None = None) -> Tuple[str, int]:
@@ -98,7 +214,7 @@ def ask(llm, system: str, user: str, *, sleep_sec: float | None = None) -> Tuple
             raise
         except Exception as e:
             status = getattr(e, "status_code", None)
-            if status in _NON_RETRYABLE_STATUSES or attempt == 3:
+            if isinstance(e, UnicodeEncodeError) or status in _NON_RETRYABLE_STATUSES or attempt == 3:
                 raise
             wait = 5 * (2 ** attempt)  # 5, 10, 20 с
             print(f"[LLM] {type(e).__name__}, ретрай через {wait} с")

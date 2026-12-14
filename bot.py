@@ -26,6 +26,7 @@ import re
 import threading
 import time
 import urllib.parse
+import uuid
 from dataclasses import dataclass
 from typing import Any
 
@@ -184,7 +185,12 @@ def format_review_html(result: dict[str, Any], query: str) -> str:
     return header + body_html + "\n\n" + "\n".join(footer_lines)
 
 
-def translate_review_to_ru(llm: Any, review_text: str) -> tuple[str, int, str]:
+def translate_review_to_ru(
+    llm: Any,
+    review_text: str,
+    *,
+    error_out: list[BotErrorInfo] | None = None,
+) -> tuple[str, int, str]:
     """Переводит проверенный EN-обзор на русский и детерминированно проверяет сохранность всех цитат."""
     src = (review_text or "").strip()
     if not src or llm is None:
@@ -196,7 +202,10 @@ def translate_review_to_ru(llm: Any, review_text: str) -> tuple[str, int, str]:
     try:
         translated, tokens = common.ask(llm, TRANSLATE_RU_SYSTEM, src)
     except Exception as e:
-        print(f"[Bot] translate_review_to_ru error: {e!r}")
+        info = classify_bot_error(e, context="translate")
+        print(info.log_line)
+        if error_out is not None:
+            error_out.append(info)
         return "", 0, "llm_error"
 
     translated = (translated or "").strip()
@@ -207,6 +216,104 @@ def translate_review_to_ru(llm: Any, review_text: str) -> tuple[str, int, str]:
     if dst_cites != src_cites:
         return "", int(tokens or 0), "citation_mismatch"
     return translated, int(tokens or 0), ""
+
+
+_HTTP_STATUS_RE = re.compile(r"\b(?:error\s+code|status(?:_code)?|http)\s*[:=]?\s*(\d{3})\b", re.I)
+
+
+@dataclass(frozen=True)
+class BotErrorInfo:
+    error_id: str
+    code: str
+    http_status: int | None
+    exc_type: str
+    user_html: str
+    log_line: str
+
+
+def generate_error_id() -> str:
+    """Короткий корреляционный ID вида PT-141812-A3F9 для сверки сообщения в Telegram с логом Docker."""
+    stamp = datetime.datetime.now().strftime("%d%H%M")
+    return f"PT-{stamp}-{uuid.uuid4().hex[:4].upper()}"
+
+
+def classify_bot_error(
+    exc: BaseException,
+    *,
+    context: str = "pipeline",
+    error_id: str | None = None,
+) -> BotErrorInfo:
+    """Классифицирует исключение бота, присваивает ID ошибки и строит безопасный ответ + лог."""
+    eid = error_id or generate_error_id()
+    exc_type = type(exc).__name__
+    raw_msg = str(exc) or repr(exc)
+    low = f"{exc_type} {raw_msg}".lower()
+
+    status: int | None = None
+    raw_status = getattr(exc, "status_code", None)
+    if isinstance(raw_status, int):
+        status = raw_status
+    else:
+        m = _HTTP_STATUS_RE.search(raw_msg)
+        if m:
+            status = int(m.group(1))
+
+    if (
+        isinstance(exc, UnicodeEncodeError)
+        or status in (401, 402, 403)
+        or any(k in low for k in ("authentication", "unauthorized", "invalid api key", "insufficient", "balance"))
+    ):
+        code = "LLM_AUTH_OR_QUOTA"
+        title = "Ошибка авторизации или баланса LLM API"
+        hint = "Проверьте ключ/лимит API у администратора и повторите позже."
+    elif status == 429 or "ratelimit" in low or "rate limit" in low or "too many requests" in low:
+        code = "LLM_RATE_LIMIT"
+        title = "Превышен лимит запросов к LLM-шлюзу (429)"
+        hint = "Подождите 30–60 секунд и повторите запрос."
+    elif (
+        (status is not None and 500 <= status <= 599)
+        or any(k in low for k in ("временно недоступен", "service unavailable", "bad gateway", "overloaded"))
+    ):
+        code = "LLM_PROVIDER_UNAVAILABLE"
+        title = "Временный сбой на стороне LLM-провайдера"
+        hint = "Повторите запрос через 1–2 минуты — все резервные модели сейчас недоступны."
+    elif isinstance(exc, TimeoutError) or any(k in low for k in ("timeout", "timed out")):
+        code = "LLM_TIMEOUT"
+        title = "Превышено время ожидания ответа от LLM"
+        hint = "Модель не успела ответить вовремя — попробуйте повторить запрос."
+    elif any(k in low for k in ("connection", "connecterror", "requestexception", "urlerror", "arxiv", "openalex", "dns")):
+        code = "NETWORK_OR_ARXIV_ERROR"
+        title = "Сетевая ошибка при обращении к arXiv/OpenAlex или API"
+        hint = "Повторите запрос чуть позже."
+    else:
+        code = "INTERNAL_ERROR"
+        title = "Внутренняя ошибка перевода" if context == "translate" else "Внутренняя ошибка конвейера"
+        hint = "Попробуйте повторить запрос позже."
+
+    status_tag = f" / HTTP {status}" if status is not None else ""
+    refund_note = (
+        "Лимит возвращён. "
+        if context == "pipeline"
+        else "Вы можете нажать кнопку перевода ещё раз или использовать английский оригинал выше. "
+    )
+    user_html = (
+        f"⚠️ <b>{html.escape(title)}</b>\n"
+        f"{refund_note}{html.escape(hint)}\n"
+        f"<i>Код: <code>{code}{status_tag}</code> · ID: <code>{html.escape(eid)}</code></i>"
+    )
+    safe_snippet = re.sub(r"Bearer\s+\S+", "Bearer ***", repr(exc))[:240]
+    log_line = (
+        f"[Bot][{eid}] context={context} code={code} status={status} "
+        f"exc={exc_type}: {safe_snippet}"
+    )
+    return BotErrorInfo(
+        error_id=eid,
+        code=code,
+        http_status=status,
+        exc_type=exc_type,
+        user_html=user_html,
+        log_line=log_line,
+    )
 
 
 def format_translation_html(translated_text: str, query: str, tokens: int = 0) -> str:
@@ -451,6 +558,8 @@ async def run_bot() -> None:
     token = (os.getenv("TELEGRAM_BOT_TOKEN") or "").strip()
     if not token:
         raise SystemExit("ОСТАНОВ: не задан TELEGRAM_BOT_TOKEN в .env")
+    # Авто-фолбэк моделей включается ТОЛЬКО в продакшн Telegram-боте (eval_benchmark остаётся строго на qwen)
+    common.enable_runtime_fallback(True)
     if common.get_llm() is None:
         raise SystemExit("ОСТАНОВ: не настроена LLM (LLM_API_KEY / LLM_BASE_URL / LLM_MODEL в .env)")
 
@@ -739,19 +848,23 @@ async def run_bot() -> None:
                     tracker.refund(job.user_id, day=job.consumed_day)
                 except Exception as ref_err:
                     print(f"[Bot] refund error: {ref_err!r}")
-                print(f"[Bot] pipeline error for {job.query!r}: {e!r}")
+                err_info = classify_bot_error(e, context="pipeline")
+                print(f"{err_info.log_line} | query={job.query!r}")
                 await _safe_edit(
                     job.chat_id,
                     job.status_msg_id,
-                    f"⚠️ <b>Внутренняя ошибка конвейера</b> ({html.escape(type(e).__name__)}). "
-                    "Лимит возвращён — попробуйте повторить запрос позже.",
+                    err_info.user_html,
+                    fallback_to_send=True,
                 )
                 try:
                     log_session({
                         "user_id": job.user_id,
                         "query": job.query,
                         "status": "error",
-                        "error": repr(e)[:200],
+                        "error_id": err_info.error_id,
+                        "error_code": err_info.code,
+                        "http_status": err_info.http_status,
+                        "error": err_info.log_line[:240],
                         "latency_sec": round(time.time() - t0, 1),
                     })
                 except Exception as log_err:
@@ -832,36 +945,58 @@ async def run_bot() -> None:
         await callback.answer("Перевожу на русский...")
         try:
             query, raw_review = review_cache[rev_key]
+            err_box: list[BotErrorInfo] = []
             translated, tokens, err = await asyncio.to_thread(
-                translate_review_to_ru, common.get_llm(), raw_review,
+                translate_review_to_ru, common.get_llm(), raw_review, error_out=err_box,
             )
             if err or not translated:
                 if err == "citation_mismatch":
+                    eid = generate_error_id()
+                    print(f"[Bot][{eid}] context=translate code=TRANSLATE_CITATION_MISMATCH query={query!r}")
                     msg = (
                         "⚠️ <b>Автоматический перевод отклонён проверкой ссылок:</b> "
                         "при переводе изменились ID статей или номера страниц. "
-                        "Ориентируйтесь на проверенный английский оригинал выше."
+                        "Ориентируйтесь на проверенный английский оригинал выше.\n"
+                        f"<i>Код: <code>TRANSLATE_CITATION_MISMATCH</code> · ID: <code>{eid}</code></i>"
                     )
+                elif err_box:
+                    msg = err_box[0].user_html
+                    try:
+                        log_session({
+                            "user_id": callback.from_user.id,
+                            "query": query,
+                            "status": "translate_error",
+                            "error_id": err_box[0].error_id,
+                            "error_code": err_box[0].code,
+                            "http_status": err_box[0].http_status,
+                        })
+                    except Exception:
+                        pass
                 else:
+                    eid = generate_error_id()
                     msg = (
-                        "⚠️ Не удалось выполнить перевод (временная ошибка модели). "
-                        "Попробуйте нажать кнопку ещё раз или ориентируйтесь на английский оригинал выше."
+                        "⚠️ Не удалось выполнить перевод (пустой ответ модели). "
+                        "Попробуйте нажать кнопку ещё раз или ориентируйтесь на английский оригинал выше.\n"
+                        f"<i>Код: <code>TRANSLATE_EMPTY</code> · ID: <code>{eid}</code></i>"
                     )
                 await _safe_send(chat_id, msg)
                 return
 
             tr_html = format_translation_html(translated, query, tokens=tokens)
+            all_sent = True
             for part in split_html_message(tr_html):
-                await _safe_send(chat_id, part)
-            review_cache.pop(rev_key, None)
-            try:
-                await bot.edit_message_reply_markup(
-                    chat_id=chat_id,
-                    message_id=callback.message.message_id,
-                    reply_markup=None,
-                )
-            except Exception:
-                pass
+                if not await _safe_send(chat_id, part):
+                    all_sent = False
+            if all_sent:
+                review_cache.pop(rev_key, None)
+                try:
+                    await bot.edit_message_reply_markup(
+                        chat_id=chat_id,
+                        message_id=callback.message.message_id,
+                        reply_markup=None,
+                    )
+                except Exception:
+                    pass
         finally:
             translating_ids.discard(rev_key)
 
@@ -871,7 +1006,10 @@ async def run_bot() -> None:
         await _enqueue_review(uid, message.chat.id, message.text or "")
 
     worker_task = asyncio.create_task(_worker())
-    print(f"[Bot] PaperTrace bot запущен (limit={daily_limit}/day, pdf_cap={pdf_max_mb} MB)")
+    primary_model = (os.getenv("LLM_MODEL") or "").strip()
+    fb_models = common.parse_fallback_models(os.getenv("LLM_FALLBACK_MODELS"), primary=primary_model)
+    chain_desc = " -> ".join([primary_model, *fb_models]) if primary_model else "n/a"
+    print(f"[Bot] PaperTrace bot запущен (limit={daily_limit}/day, pdf_cap={pdf_max_mb} MB, models={chain_desc})")
     try:
         await dp.start_polling(bot)
     finally:
